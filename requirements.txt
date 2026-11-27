@@ -1,0 +1,26 @@
+# Astrofísica, consultas SDSS, cálculo y SQL/Pandas
+astropy>=6.0
+astroquery>=0.4.7
+pandas>=2.0
+numpy>=1.26
+scipy>=1.11
+pillow>=10.0
+requests>=2.31
+tqdm>=4.66
+
+# Visualización interactiva y estática + Jupyter
+plotly>=5.20
+nbformat>=5.10
+matplotlib>=3.8
+seaborn>=0.13
+jupyterlab>=4.0
+ipykernel>=6.29
+ipywidgets>=8.1
+
+# Machine Learning y Deep Learning
+scikit-learn>=1.5
+tensorflow>=2.16
+tf-keras>=2.16
+h5py>=3.10
+astroNN>=1.1
+setuptools<81
