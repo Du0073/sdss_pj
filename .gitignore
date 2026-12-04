@@ -2,3 +2,9 @@
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# Fase 2: datasets masivos (no subir a GitHub)
+data/raw/gz2/
+*.h5
+*.hdf5
+*.zip
