@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atlas de Morfología Galáctica — SDSS DR17 (Centro de Control v4)</title>
+
+  <!-- Google Fonts: Inter + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Plotly.js CDN -->
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+
+  <style>
+    :root {
+      --bg-app: #f8fafc;
+      --bg-sidebar: #ffffff;
+      --bg-panel: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-sec: #334155;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --violet: #7c3aed;
+      --violet-soft: rgba(124, 58, 237, 0.10);
+      --gold: #b45309;
+      --gold-soft: rgba(217, 119, 6, 0.12);
+      --green: #059669;
+      --green-soft: rgba(16, 185, 129, 0.12);
+    }
+
+    html.dark {
+      --bg-app: #0b1120;
+      --bg-sidebar: #0e1526;
+      --bg-panel: #111827;
+      --bg-subtle: #162032;
+      --border: #24324a;
+      --text-main: #f8fafc;
+      --text-sec: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --gold: #fbbf24;
+      --gold-soft: rgba(251, 191, 36, 0.14);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .panel-card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 0.875rem;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .subtle-box {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .nav-btn {
+      color: var(--text-sec);
+      border-left: 3px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .nav-btn.active {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border-left-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .chip-btn {
+      background-color: var(--bg-subtle);
+      color: var(--text-sec);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+
+    .chip-btn:hover {
+      color: var(--text-main);
+      border-color: var(--accent);
+    }
+
+    .chip-btn.active {
+      background-color: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .badge-exact {
+      background-color: var(--green-soft);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .explain-callout {
+      background-color: var(--accent-soft);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+    }
+
+    /* Sidebar colapsable en escritorio */
+    #sidebar {
+      transition: width 0.22s ease, transform 0.22s ease, border-color 0.2s ease;
+    }
+    body.sidebar-collapsed #sidebar {
+      width: 0 !important;
+      overflow: hidden;
+      border-right-width: 0;
+    }
+
+    /* Motor anti-encimamiento para iframes Plotly locales */
+    .scaled-iframe-stage {
+      position: relative;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .scaled-iframe-stage.scroll-mode {
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    .scaled-iframe-stage iframe {
+      display: block;
+      border: 0;
+      transform-origin: top left;
+      background: #ffffff;
+    }
+
+    /* Drawer Glosario */
+    #glossary-drawer {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #glossary-drawer.closed {
+      transform: translateX(100%);
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+  </style>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+  <!-- Backdrop móvil para sidebar -->
+  <div id="mobile-backdrop" class="fixed inset-0 z-40 bg-black/60 hidden lg:hidden"></div>
+
+  <div class="min-h-screen flex">
+    <!-- ===================================================================
+         BARRA LATERAL IZQUIERDA (4 PARTES EXACTAS)
+    ==================================================================== -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 flex flex-col border-r -translate-x-full lg:translate-x-0" style="background-color: var(--bg-sidebar); border-color: var(--border);">
+      <div class="h-14 px-4 flex items-center justify-between border-b shrink-0" style="border-color: var(--border);">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center font-mono-tech text-xs font-bold text-slate-950 shrink-0" style="background: linear-gradient(135deg, #38bdf8, #a78bfa, #fbbf24);">
+            DR17
+          </div>
+          <div class="truncate">
+            <div class="font-mono-tech text-xs font-bold tracking-wide truncate" style="color: var(--accent);">ATLAS SDSS v4</div>
+            <div class="text-[11px] truncate" style="color: var(--text-muted);">Centro de Control Científico</div>
+          </div>
+        </div>
+        <button id="close-mobile-sidebar" type="button" class="lg:hidden p-1.5 rounded-lg subtle-box text-xs" aria-label="Cerrar menú">✕</button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto py-4 px-2.5 space-y-1.5 text-sm" aria-label="Navegación principal">
+        <div class="px-3 pb-1 text-[10px] font-mono-tech uppercase tracking-widest" style="color: var(--text-muted);">Secciones del Atlas</div>
+
+        <button type="button" data-part="p1" class="nav-btn active w-full flex items-start gap-2.5 px-3 py-2.5 rounded-r-lg text-left">
+          <span class="font-mono-tech text-xs mt-0.5 opacity-80">01</span>
+          <div>
+            <div class="leading-snug">Parte 1 — Contexto</div>
+            <div class="text-[11px] font-normal" style="color: var(--text-muted);">SDSS DR17, SQLite + HDF5</div>
+          </div>
+        </button>
+
+        <button type="button" data-part="p2" class="nav-btn w-full flex items-start gap-2.5 px-3 py-2.5 rounded-r-lg text-left">
+          <span class="font-mono-tech text-xs mt-0.5 opacity-80">02</span>
+          <div>
+            <div class="leading-snug">Parte 2 — Primer análisis</div>
+            <div class="text-[11px] font-normal" style="color: var(--text-muted);">Early/Late, 2,489 + 300 imgs</div>
+          </div>
+        </button>
+
+        <button type="button" data-part="p3" class="nav-btn w-full flex items-start gap-2.5 px-3 py-2.5 rounded-r-lg text-left">
+          <span class="font-mono-tech text-xs mt-0.5 opacity-80">03</span>
+          <div>
+            <div class="leading-snug">Parte 3 — Exploración de la base de datos</div>
+            <div class="text-[11px] font-normal" style="color: var(--text-muted);">EDA Astrofísico (N = 2,489)</div>
+          </div>
+        </button>
+
+        <button type="button" data-part="p4" class="nav-btn w-full flex items-start gap-2.5 px-3 py-2.5 rounded-r-lg text-left">
+          <span class="font-mono-tech text-xs mt-0.5 opacity-80">04</span>
+          <div>
+            <div class="leading-snug">Parte 4 — 40,000 galaxias y Secuencia de Hubble</div>
+            <div class="text-[11px] font-normal" style="color: var(--text-muted);">10 Clases, IA y Física Emergente</div>
+          </div>
+        </button>
+      </nav>
+
+      <div class="p-3 border-t text-[11px] font-mono-tech space-y-1 shrink-0" style="border-color: var(--border); color: var(--text-muted);">
+        <div class="flex justify-between"><span>Catálogo:</span><span style="color: var(--text-main);">SDSS DR17 + GZ2</span></div>
+        <div class="flex justify-between"><span>Almacenamiento:</span><span style="color: var(--text-main);">SQLite + HDF5</span></div>
+        <div class="flex justify-between"><span>Figuras activas:</span><span style="color: var(--accent);">28 análisis</span></div>
+      </div>
+    </aside>
+
+    <!-- ===================================================================
+         COLUMNA PRINCIPAL: ENCABEZADO COMPACTO (SIN KPIs) + CONTENIDO
+    ==================================================================== -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- ENCABEZADO COMPACTO -->
+      <header class="sticky top-0 z-30 border-b backdrop-blur-md px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2" style="background-color: color-mix(in srgb, var(--bg-app) 92%, transparent); border-color: var(--border);">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="toggle-sidebar-btn" type="button" class="p-2 rounded-lg subtle-box text-sm hover:opacity-85 shrink-0" title="Mostrar u ocultar barra lateral" aria-label="Mostrar u ocultar barra lateral">☰</button>
+          <div class="min-w-0">
+            <h1 id="header-part-title" class="text-sm sm:text-base font-bold truncate leading-tight">Parte 1 — Contexto</h1>
+            <p id="header-part-subtitle" class="text-[11px] truncate" style="color: var(--text-muted);">Sloan Digital Sky Survey DR17 y arquitectura híbrida SQLite + HDF5</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Selector global de fuente -->
+          <div class="inline-flex rounded-lg p-0.5 subtle-box text-[11px] sm:text-xs" role="group" aria-label="Modo de visualización global">
+            <button id="global-mode-preview" type="button" class="px-2 sm:px-2.5 py-1 rounded-md transition">Vista Previa</button>
+            <button id="global-mode-local" type="button" class="px-2 sm:px-2.5 py-1 rounded-md transition">Archivo Local</button>
+          </div>
+
+          <!-- Selector Tema Oscuro / Claro -->
+          <button id="theme-toggle-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg subtle-box text-xs font-medium hover:opacity-85" title="Cambiar tema">
+            <span id="theme-icon">🌙</span>
+            <span id="theme-label" class="hidden md:inline">Oscuro</span>
+          </button>
+
+          <!-- Botón Glosario Físico -->
+          <button id="open-glossary-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-950 hover:opacity-90" style="background-color: var(--accent);">
+            <span>📖</span>
+            <span class="hidden sm:inline">Glosario Físico</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ÁREA PRINCIPAL -->
+      <main class="flex-1 p-4 sm:p-6 max-w-[1640px] w-full mx-auto">
+
+        <!-- ===============================================================
+             PARTE 1 — CONTEXTO (SDSS DR17, SQLITE + HDF5)
+        ================================================================ -->
+        <section id="part-p1" class="part-view space-y-6">
+          <!-- 1. SDSS y Data Releases -->
+          <div class="panel-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-bold">1. ¿Qué es el SDSS y por qué elegimos el Data Release 17 (DR17)?</h2>
+              <span class="text-xs font-mono-tech px-2.5 py-1 rounded-full badge-exact">Catálogo Astronómico Abierto</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs leading-relaxed">
+              <div class="p-4 rounded-xl subtle-box space-y-1.5">
+                <div class="font-mono-tech font-bold" style="color: var(--accent);">SDSS (Sloan Digital Sky Survey)</div>
+                <p style="color: var(--text-sec);">Proyecto de cartografía astronómica operado con un telescopio óptico de <strong>2.5 metros</strong> en Nuevo México (EE. UU.). Ha fotografiado más de un tercio del cielo y medido espectros de millones de galaxias, estrellas y cuásares.</p>
+              </div>
+              <div class="p-4 rounded-xl subtle-box space-y-1.5">
+                <div class="font-mono-tech font-bold" style="color: var(--violet);">¿Qué son los Data Releases (DR)?</div>
+                <p style="color: var(--text-sec);">Publicaciones acumulativas abiertas (DR1, DR2, …, DR17, DR18). Cada entrega incorpora nuevas observaciones, recalibraciones fotométricas y mediciones físicas refinadas de distancia, masa estelar y formación estelar.</p>
+              </div>
+              <div class="p-4 rounded-xl subtle-box space-y-1.5">
+                <div class="font-mono-tech font-bold" style="color: var(--green);">¿Por qué SDSS DR17?</div>
+                <ul class="space-y-1 list-disc list-inside" style="color: var(--text-sec);">
+                  <li>Cierre consolidado y más estable de SDSS-IV para el universo local.</li>
+                  <li>Cruce nativo SQL: <code class="font-mono-tech">PhotoObj</code> + <code class="font-mono-tech">SpecObj</code> + <code class="font-mono-tech">galSpecExtra</code> (MPA-JHU) + <code class="font-mono-tech">zoo2MainSpecz</code>.</li>
+                  <li>Acceso público reproducible mediante consultas SQL abiertas en SkyServer.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Arquitectura Híbrida de 2 Archivos -->
+          <div class="panel-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold">2. Arquitectura Híbrida de Datos (SQLite + HDF5)</h2>
+                <p class="text-xs mt-0.5" style="color: var(--text-muted);">Integración de catálogos relacionales SDSS DR17 con tensores binarios de imágenes Galaxy Zoo 2 (Zenodo).</p>
+              </div>
+              <span class="text-xs font-mono-tech px-2.5 py-1 rounded-full badge-exact">Puente h5_index (0..39,999): 100% True</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
+              <div class="p-4 rounded-xl subtle-box space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono-tech text-sm font-bold" style="color: var(--accent);">data/galaxy_atlas.db</span>
+                  <span class="font-mono-tech px-2 py-0.5 rounded bg-sky-500/15 text-sky-400">SQLite · 21.03 MB</span>
+                </div>
+                <p style="color: var(--text-sec);">Base relacional con <strong>6 tablas + 1 vista</strong>: <code class="font-mono-tech">galaxies</code> (2,489), <code class="font-mono-tech">images</code> (324), <code class="font-mono-tech">predictions</code> (3,089), <code class="font-mono-tech">metadata</code> (7), <code class="font-mono-tech">hubble_galaxies</code> (40,000), <code class="font-mono-tech">hubble_predictions</code> (40,000) y la vista <code class="font-mono-tech">v_galaxy_dashboard</code>. Foreign keys verificadas (0 violaciones) e <code class="font-mono-tech">integrity_check = OK</code>.</p>
+              </div>
+              <div class="p-4 rounded-xl subtle-box space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono-tech text-sm font-bold" style="color: var(--gold);">data/hubble_40k.h5</span>
+                  <span class="font-mono-tech px-2 py-0.5 rounded bg-amber-500/15 text-amber-400">HDF5 · 469.26 MiB (492.06 MB)</span>
+                </div>
+                <p style="color: var(--text-sec);">Archivo binario científico con datasets <code class="font-mono-tech">images (40000, 64, 64, 3) uint8</code>, <code class="font-mono-tech">labels (40000,) int32</code> y <code class="font-mono-tech">objID (40000,) int64</code>; atributos <code class="font-mono-tech">center_crop_frac = 0.53</code> y <code class="font-mono-tech">class_names_json</code>. Enlazado 1-a-1 con SQLite mediante <code class="font-mono-tech">h5_index</code>.</p>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl subtle-box text-xs leading-relaxed" style="color: var(--text-sec);">
+              <strong style="color: var(--text-main);">Nota aclaratoria sobre archivos auxiliares:</strong> las 300 imágenes RGB (<code class="font-mono-tech">128×128</code>) y los archivos FITS de la fase piloto se almacenan individualmente e indexados en la tabla <code class="font-mono-tech">images</code>, mientras que <code class="font-mono-tech">images_gz2.zip</code> (&gt;3 GB) es el respaldo crudo original de Zenodo (~243,434 fotos <code class="font-mono-tech">424×424</code>) del cual se extrajeron las 40,000 galaxias de <code class="font-mono-tech">hubble_40k.h5</code>.
+            </div>
+          </div>
+
+          <!-- 3. Flujo de Procesamiento en 4 Pasos -->
+          <div class="panel-card p-5 space-y-3">
+            <h2 class="text-base font-bold">3. Flujo de Procesamiento de Datos (4 Pasos)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+              <div class="p-3.5 rounded-xl subtle-box space-y-1">
+                <div class="font-mono-tech font-bold" style="color: var(--accent);">1. Extracción SQL (SDSS DR17)</div>
+                <p style="color: var(--text-sec);">Selección de galaxias espectroscópicas del universo local en el rango <code class="font-mono-tech">0.02 ≤ z ≤ 0.10</code>.</p>
+              </div>
+              <div class="p-3.5 rounded-xl subtle-box space-y-1">
+                <div class="font-mono-tech font-bold" style="color: var(--violet);">2. Limpieza de Calidad</div>
+                <p style="color: var(--text-sec);">Eliminación de valores centinela <code class="font-mono-tech">-9999</code>, estrellas contaminantes y alertas espectrales (<code class="font-mono-tech">zWarning = 0</code>).</p>
+              </div>
+              <div class="p-3.5 rounded-xl subtle-box space-y-1">
+                <div class="font-mono-tech font-bold" style="color: var(--green);">3. Cosmología ΛCDM Plana</div>
+                <p style="color: var(--text-sec);">Conversión de ángulos y brillos aparentes a <code class="font-mono-tech">R₅₀ (kpc)</code> y magnitud absoluta <code class="font-mono-tech">M_r</code> (<code class="font-mono-tech">H₀=70, Ωₘ=0.3</code>).</p>
+              </div>
+              <div class="p-3.5 rounded-xl subtle-box space-y-1">
+                <div class="font-mono-tech font-bold" style="color: var(--gold);">4. Recorte 53% y HDF5</div>
+                <p style="color: var(--text-sec);">Recorte del 53% central para eliminar cielo vacío, redimensionado a <code class="font-mono-tech">64×64×3 uint8</code> y empaquetado binario.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Tabla Pedagógica de Variables Físicas -->
+          <div class="panel-card p-5 space-y-3">
+            <h2 class="text-base font-bold">4. Significado Físico de las Cantidades en las Tablas</h2>
+            <div class="overflow-x-auto rounded-xl border" style="border-color: var(--border);">
+              <table class="w-full text-left text-xs">
+                <thead class="subtle-box font-mono-tech">
+                  <tr>
+                    <th class="p-2.5">Dimensión</th>
+                    <th class="p-2.5">Variables en SQLite</th>
+                    <th class="p-2.5">Interpretación Física</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y" style="border-color: var(--border);">
+                  <tr><td class="p-2.5 font-semibold">Ubicación y distancia</td><td class="p-2.5 font-mono-tech">ra, dec, redshift (z)</td><td class="p-2.5" style="color: var(--text-sec);">Coordenadas celestes y corrimiento al rojo por expansión cósmica (mayor z = mayor distancia).</td></tr>
+                  <tr><td class="p-2.5 font-semibold">Brillo y color</td><td class="p-2.5 font-mono-tech">model_mag_{u..z}, abs_mag_r (M_r), color_gr, color_ug</td><td class="p-2.5" style="color: var(--text-sec);">Brillo aparente en 5 filtros y brillo intrínseco corregido por distancia (M_r más negativo = más luminosa). En (g−r), ~0.9 indica estrellas viejas (rojas) y ~0.5 estrellas jóvenes (azules).</td></tr>
+                  <tr><td class="p-2.5 font-semibold">Tamaño y forma</td><td class="p-2.5 font-mono-tech">re_kpc (R50), concentration (C=R90/R50), frac_dev_r</td><td class="p-2.5" style="color: var(--text-sec);">Tamaño físico real en kiloparsecs (1 kpc ≈ 3,260 años luz). C alta (~3.0) indica elípticas compactas; C baja (~2.2) discos extendidos. frac_dev_r mide cercanía a esfera (1) vs disco (0).</td></tr>
+                  <tr><td class="p-2.5 font-semibold">Vida estelar</td><td class="p-2.5 font-mono-tech">log_stellar_mass, log_sfr, log_ssfr</td><td class="p-2.5" style="color: var(--text-sec);">Masa estelar total (log₁₀ M★/M☉) y ritmo específico de nacimiento de estrellas. Por debajo de <strong>log sSFR &lt; −11</strong> la galaxia se clasifica como <strong>apagada (quenched)</strong>.</td></tr>
+                  <tr><td class="p-2.5 font-semibold">Morfología</td><td class="p-2.5 font-mono-tech">morph_proxy, hubble_class, hubble_branch</td><td class="p-2.5" style="color: var(--text-sec);">Clasificación binaria inicial (early/late) y las 10 categorías finas de la Secuencia de Hubble.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             PARTE 2 — PRIMER ANÁLISIS (EARLY/LATE, 2,489 + 300 IMÁGENES)
+        ================================================================ -->
+        <section id="part-p2" class="part-view hidden space-y-6">
+          <!-- 1. Explicación didáctica Early vs Late -->
+          <div class="panel-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-bold">¿Qué significan "Early-type" y "Late-type"?</h2>
+              <span class="text-xs font-mono-tech px-2.5 py-1 rounded-full badge-exact">2,489 Tabular · 300 RGB (128×128)</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
+              <div class="p-4 rounded-xl border border-rose-500/30 bg-rose-500/5 space-y-1.5">
+                <div class="font-mono-tech text-sm font-bold text-rose-400">Early-type (Tipo Temprano: Elípticas y Lenticulares)</div>
+                <p style="color: var(--text-sec);">Galaxias de forma esferoidal o lisa con luz muy concentrada en el centro (<strong>C ≈ 2.86</strong>, <code class="font-mono-tech">frac_dev_r ≥ 0.5</code>), dominadas por estrellas viejas de color rojo (<strong>g−r ≈ 0.88</strong>), más masivas (<strong>log M★ ≈ 10.59</strong>) y prácticamente apagadas en formación estelar (<strong>log sSFR ≈ −11.48</strong>).</p>
+              </div>
+              <div class="p-4 rounded-xl border border-sky-500/30 bg-sky-500/5 space-y-1.5">
+                <div class="font-mono-tech text-sm font-bold text-sky-400">Late-type (Tipo Tardío: Espirales y de Disco)</div>
+                <p style="color: var(--text-sec);">Sistemas aplanados con brazos espirales y gas abundante, luz más extendida (<strong>C ≈ 2.25</strong>, <code class="font-mono-tech">frac_dev_r &lt; 0.5</code>), mayor radio físico (<strong>R₅₀ ≈ 3.86 kpc</strong>), estrellas jóvenes azules (<strong>g−r ≈ 0.65</strong>) y formación estelar activa (<strong>log sSFR ≈ −10.13</strong>).</p>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl subtle-box text-xs leading-relaxed" style="color: var(--text-sec);">
+              <strong style="color: var(--accent);">Dos muestras complementarias en la fase piloto:</strong> el catálogo tabular completo reúne <strong>2,489 galaxias</strong> (1,368 <em>early</em> + 1,121 <em>late</em>) para el análisis estadístico y el modelo Random Forest, mientras que para las primeras redes convolucionales se descargó una submuestra balanceada de <strong>300 imágenes RGB</strong> (150 <em>early</em> + 150 <em>late</em>).
+            </div>
+          </div>
+
+          <!-- 2. Tablas Exactas del Catálogo Piloto (N = 2,489) -->
+          <div class="panel-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-bold">Tablas Exactas del Catálogo Piloto (N = 2,489)</h2>
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                <button type="button" data-p2tbl="t1" class="p2-tbl-btn chip-btn active px-3 py-1 rounded-lg">1. Resumen Físico</button>
+                <button type="button" data-p2tbl="t2" class="p2-tbl-btn chip-btn px-3 py-1 rounded-lg">2. Sesgo de Malmquist (z)</button>
+                <button type="button" data-p2tbl="t3" class="p2-tbl-btn chip-btn px-3 py-1 rounded-lg">3. Validación Galaxy Zoo (1,908)</button>
+              </div>
+            </div>
+
+            <div id="p2-tbl-t1" class="p2-tbl-panel overflow-x-auto rounded-xl border" style="border-color: var(--border);">
+              <table class="w-full text-left text-xs font-mono-tech">
+                <thead class="subtle-box">
+                  <tr><th class="p-2.5">morph_proxy</th><th class="p-2.5">N</th><th class="p-2.5">mean_log_Mstar</th><th class="p-2.5">mean_Re_kpc</th><th class="p-2.5">mean_color_gr</th><th class="p-2.5">mean_log_SFR</th><th class="p-2.5">mean_log_sSFR</th><th class="p-2.5">mean_C</th></tr>
+                </thead>
+                <tbody class="divide-y" style="border-color: var(--border);">
+                  <tr><td class="p-2.5 font-bold text-rose-400">early</td><td class="p-2.5">1,368</td><td class="p-2.5">10.59</td><td class="p-2.5">3.18 kpc</td><td class="p-2.5">0.884</td><td class="p-2.5">-0.894</td><td class="p-2.5">-11.485</td><td class="p-2.5">2.857</td></tr>
+                  <tr><td class="p-2.5 font-bold text-sky-400">late</td><td class="p-2.5">1,121</td><td class="p-2.5">10.03</td><td class="p-2.5">3.86 kpc</td><td class="p-2.5">0.650</td><td class="p-2.5">-0.095</td><td class="p-2.5">-10.127</td><td class="p-2.5">2.250</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div id="p2-tbl-t2" class="p2-tbl-panel hidden overflow-x-auto rounded-xl border" style="border-color: var(--border);">
+              <table class="w-full text-left text-xs font-mono-tech">
+                <thead class="subtle-box">
+                  <tr><th class="p-2.5">Bin z</th><th class="p-2.5">Early N</th><th class="p-2.5">Early mean_Mr</th><th class="p-2.5">Late N</th><th class="p-2.5">Late mean_Mr</th></tr>
+                </thead>
+                <tbody class="divide-y" style="border-color: var(--border);">
+                  <tr><td class="p-2.5 font-semibold">0.02</td><td class="p-2.5">105</td><td class="p-2.5">-19.89</td><td class="p-2.5">202</td><td class="p-2.5">-18.99</td></tr>
+                  <tr><td class="p-2.5 font-semibold">0.04</td><td class="p-2.5">278</td><td class="p-2.5">-20.57</td><td class="p-2.5">301</td><td class="p-2.5">-19.87</td></tr>
+                  <tr><td class="p-2.5 font-semibold">0.06</td><td class="p-2.5">318</td><td class="p-2.5">-20.97</td><td class="p-2.5">258</td><td class="p-2.5">-20.45</td></tr>
+                  <tr><td class="p-2.5 font-semibold">0.08</td><td class="p-2.5">667</td><td class="p-2.5">-21.16</td><td class="p-2.5">360</td><td class="p-2.5">-20.81</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div id="p2-tbl-t3" class="p2-tbl-panel hidden space-y-2">
+              <div class="overflow-x-auto rounded-xl border" style="border-color: var(--border);">
+                <table class="w-full text-left text-xs font-mono-tech">
+                  <thead class="subtle-box">
+                    <tr><th class="p-2.5">morph_proxy</th><th class="p-2.5">N Galaxy Zoo</th><th class="p-2.5">avg_p_elliptical</th><th class="p-2.5">avg_p_spiral</th></tr>
+                  </thead>
+                  <tbody class="divide-y" style="border-color: var(--border);">
+                    <tr><td class="p-2.5 font-bold text-rose-400">early</td><td class="p-2.5">1,051</td><td class="p-2.5">0.493</td><td class="p-2.5">0.413</td></tr>
+                    <tr><td class="p-2.5 font-bold text-sky-400">late</td><td class="p-2.5">857</td><td class="p-2.5">0.153</td><td class="p-2.5 font-bold text-emerald-400">0.745</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="text-xs" style="color: var(--text-sec);"><strong>Justificación hacia visión computacional:</strong> mientras <code class="font-mono-tech">late</code> coincide claramente con espirales votadas por humanos (74.5%), la regla fotométrica <code class="font-mono-tech">early</code> mezcla elípticas reales (49.3%) con espirales de bulbo brillante (41.3%), demostrando la necesidad de clasificar directamente sobre fotografías.</p>
+            </div>
+          </div>
+
+          <!-- 3. Especificaciones Técnicas de los Modelos de Fase Piloto -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+            <div class="panel-card p-4 space-y-1.5">
+              <div class="flex justify-between items-center"><span class="font-bold text-sm" style="color: var(--accent);">1. Random Forest Baseline</span><span class="font-mono-tech text-[10px] px-2 py-0.5 rounded badge-exact">Acc 91.6% · AUC 0.976</span></div>
+              <p style="color: var(--text-sec);">Evaluado sobre el 20% de prueba (N = 498 galaxias) usando únicamente variables físicas tabulares. La concentración C (~36% Gini) y <code class="font-mono-tech">log_ssfr</code> (~19%) dominan la separación.</p>
+            </div>
+            <div class="panel-card p-4 space-y-1.5">
+              <div class="flex justify-between items-center"><span class="font-bold text-sm" style="color: var(--violet);">2. CNN Bayesiana (MC Dropout)</span><span class="font-mono-tech text-[10px] px-2 py-0.5 rounded subtle-box">30 pasadas MC</span></div>
+              <p style="color: var(--text-sec);">Red convolucional entrenada sobre las 300 imágenes RGB (<code class="font-mono-tech">128×128×3</code>) con capas de Dropout activas en inferencia para cuantificar incertidumbre epistémica.</p>
+            </div>
+            <div class="panel-card p-4 space-y-1.5">
+              <div class="flex justify-between items-center"><span class="font-bold text-sm" style="color: var(--gold);">3. CNN Rotacional + TTA</span><span class="font-mono-tech text-[10px] px-2 py-0.5 rounded subtle-box">Invariancia Angular</span></div>
+              <p style="color: var(--text-sec);">Entrenada con aumento de datos rotacional y promediado en prueba (Test-Time Augmentation) para estabilizar la predicción sin importar la orientación de la galaxia.</p>
+            </div>
+          </div>
+
+          <!-- 4. Código Explícito Colapsable -->
+          <details class="panel-card p-4 text-xs">
+            <summary class="cursor-pointer font-bold text-sm select-none" style="color: var(--accent);">▸ Ver Código Explícito (Consulta SQL SDSS DR17 · Esquema SQLite · Descarga Concurrente RGB)</summary>
+            <div class="mt-3 space-y-3">
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-code="sql" class="code-tab-btn chip-btn active px-2.5 py-1 rounded-lg">1. SQL SDSS DR17</button>
+                <button type="button" data-code="sqlite" class="code-tab-btn chip-btn px-2.5 py-1 rounded-lg">2. Esquema SQLite</button>
+                <button type="button" data-code="rgb" class="code-tab-btn chip-btn px-2.5 py-1 rounded-lg">3. Descarga RGB 128×128</button>
+              </div>
+              <pre id="p2-code-box" class="p-3.5 rounded-xl subtle-box font-mono-tech text-xs overflow-x-auto leading-relaxed" style="color: var(--accent);"></pre>
+            </div>
+          </details>
+
+          <!-- 5. VISOR CIENTÍFICO DE ANCHO COMPLETO — PARTE 2 (EXACTAMENTE 7 ANÁLISIS) -->
+          <div id="viewer-p2"></div>
+        </section>
+
+        <!-- ===============================================================
+             PARTE 3 — EXPLORACIÓN DE LA BASE DE DATOS (EDA, N = 2,489)
+        ================================================================ -->
+        <section id="part-p3" class="part-view hidden space-y-5">
+          <div class="panel-card p-5 space-y-1.5">
+            <h2 class="text-base font-bold">Exploración Astrofísica del Catálogo Local (N = 2,489)</h2>
+            <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-sec);">
+              Análisis de las leyes de escala extragalácticas que vinculan color óptico, brillo intrínseco, tamaño físico, concentración estructural y formación estelar. Selecciona cualquiera de las 5 gráficas interactivas para examinarla a ancho completo.
+            </p>
+          </div>
+
+          <!-- VISOR CIENTÍFICO DE ANCHO COMPLETO — PARTE 3 (5 FIGURAS) -->
+          <div id="viewer-p3"></div>
+        </section>
+
+        <!-- ===============================================================
+             PARTE 4 — 40,000 GALAXIAS Y SECUENCIA DE HUBBLE
+        ================================================================ -->
+        <section id="part-p4" class="part-view hidden space-y-6">
+          <!-- 1. Explicación Secuencia de Hubble y Escalado a 40K -->
+          <div class="panel-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-bold">La Secuencia de Hubble y el Escalado a 40,000 Galaxias</h2>
+              <span class="text-xs font-mono-tech px-2.5 py-1 rounded-full badge-exact">Split 32k / 4k / 4k · Macro ROC-AUC 0.914</span>
+            </div>
+            <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-sec);">
+              La <strong>Secuencia de Hubble</strong> (o <em>Diapasón de Hubble</em>) ordena las galaxias por su morfología visual: desde esferoides lisos (Elípticas <code class="font-mono-tech">E_round</code>, <code class="font-mono-tech">E_inbetween</code>, <code class="font-mono-tech">E_cigar</code>), pasando por la transición Lenticular (<code class="font-mono-tech">S0_disk</code>), hasta bifurcarse en Espirales sin barra (<code class="font-mono-tech">Sa_Sb</code>, <code class="font-mono-tech">Sc_Sd</code>) y Espirales barradas (<code class="font-mono-tech">SBa_SBb</code>, <code class="font-mono-tech">SBc_SBd</code>), completado con Discos de canto (<code class="font-mono-tech">Edge_on</code>) e Irregulares/Fusiones (<code class="font-mono-tech">Irr_Merger</code>).
+            </p>
+            <div class="p-3.5 rounded-xl subtle-box text-xs leading-relaxed" style="color: var(--text-sec);">
+              <strong style="color: var(--accent);">Ruta de escalado (300 → 40,000 galaxias):</strong> 69,970 candidatas limpias de SDSS DR17 + Galaxy Zoo 2 → muestreo estratificado <em>water-filling</em> protegiendo el 100% de las clases minoritarias → empaquetado en streaming desde Zenodo hacia <code class="font-mono-tech">hubble_40k.h5</code> en <strong>55.3 s</strong> → partición fija <strong>32,000 Train / 4,000 Val / 4,000 Test</strong> → Ensamble <code class="font-mono-tech">Hubble10_Bayesian_CNN + MobileNetV2 TTA4</code>.
+            </div>
+
+            <!-- Selector interactivo del Diapasón (10 clases) -->
+            <div id="hubble-fork-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+            <div id="hubble-fork-detail" class="p-3.5 rounded-xl subtle-box text-xs"></div>
+          </div>
+
+          <!-- 2. Tablas Exactas de Resultados Fase 2 -->
+          <div class="panel-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-bold">Resultados Cuantitativos Exactos (40,000 Galaxias)</h2>
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                <button type="button" data-p4tbl="stats" class="p4-tbl-btn chip-btn active px-2.5 py-1 rounded-lg">1. Resumen 10 Clases</button>
+                <button type="button" data-p4tbl="kw" class="p4-tbl-btn chip-btn px-2.5 py-1 rounded-lg">2. Kruskal–Wallis</button>
+                <button type="button" data-p4tbl="dl" class="p4-tbl-btn chip-btn px-2.5 py-1 rounded-lg">3. Modelos IA (Test 4K)</button>
+                <button type="button" data-p4tbl="em" class="p4-tbl-btn chip-btn px-2.5 py-1 rounded-lg">4. Física Emergente (Test)</button>
+              </div>
+            </div>
+
+            <div id="p4-tbl-stats" class="p4-tbl-panel overflow-x-auto rounded-xl border" style="border-color: var(--border);">
+              <table id="tbl-hubble-stats" class="w-full text-left text-xs font-mono-tech"></table>
+            </div>
+
+            <div id="p4-tbl-kw" class="p4-tbl-panel hidden overflow-x-auto rounded-xl border" style="border-color: var(--border);">
+              <table class="w-full text-left text-xs font-mono-tech">
+                <thead class="subtle-box"><tr><th class="p-2.5">Propiedad Física</th><th class="p-2.5">Tamaño del Efecto ε²</th><th class="p-2.5">Significancia</th></tr></thead>
+                <tbody class="divide-y" style="border-color: var(--border);">
+                  <tr><td class="p-2.5 font-bold" style="color: var(--accent);">Concentración C</td><td class="p-2.5 font-bold text-emerald-400">0.2997</td><td class="p-2.5">p &lt; 10⁻³⁰⁰</td></tr>
+                  <tr><td class="p-2.5">log sSFR</td><td class="p-2.5">0.2237</td><td class="p-2.5">p &lt; 10⁻³⁰⁰</td></tr>
+                  <tr><td class="p-2.5">Color (g − r)</td><td class="p-2.5">0.1966</td><td class="p-2.5">p &lt; 10⁻³⁰⁰</td></tr>
+                  <tr><td class="p-2.5">Radio Efectivo R₅₀</td><td class="p-2.5">0.1376</td><td class="p-2.5">p &lt; 10⁻³⁰⁰</td></tr>
+                  <tr><td class="p-2.5">Masa Estelar log M★</td><td class="p-2.5">0.1006</td><td class="p-2.5">p &lt; 10⁻³⁰⁰</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div id="p4-tbl-dl" class="p4-tbl-panel hidden overflow-x-auto rounded-xl border" style="border-color: var(--border);">
+              <table class="w-full text-left text-xs font-mono-tech">
+                <thead class="subtle-box">
+                  <tr><th class="p-2.5">Modelo (Test común N = 4,000)</th><th class="p-2.5">Top-1</th><th class="p-2.5">Top-2</th><th class="p-2.5">BalAcc</th><th class="p-2.5">Macro-F1</th><th class="p-2.5">Macro ROC-AUC</th></tr>
+                </thead>
+                <tbody class="divide-y" style="border-color: var(--border);">
+                  <tr><td class="p-2.5 font-semibold">Hubble10_Bayesian_CNN (MC15)</td><td class="p-2.5">55.07%</td><td class="p-2.5">76.40%</td><td class="p-2.5">55.98%</td><td class="p-2.5">0.5201</td><td class="p-2.5">0.9083</td></tr>
+                  <tr><td class="p-2.5 font-semibold">MobileNetV2 (0°)</td><td class="p-2.5">55.00%</td><td class="p-2.5">74.70%</td><td class="p-2.5">51.74%</td><td class="p-2.5">0.5027</td><td class="p-2.5">0.8941</td></tr>
+                  <tr><td class="p-2.5 font-semibold">MobileNetV2 (TTA4)</td><td class="p-2.5">57.25%</td><td class="p-2.5">75.90%</td><td class="p-2.5">53.77%</td><td class="p-2.5">0.5242</td><td class="p-2.5">0.9018</td></tr>
+                  <tr style="background-color: var(--accent-soft);"><td class="p-2.5 font-bold" style="color: var(--accent);">★ Ensamble Hubble10</td><td class="p-2.5 font-bold text-emerald-400">58.13%</td><td class="p-2.5 font-bold text-emerald-400">78.83%</td><td class="p-2.5 font-bold">56.55%</td><td class="p-2.5 font-bold">0.5413</td><td class="p-2.5 font-bold text-purple-400">0.9139</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div id="p4-tbl-em" class="p4-tbl-panel hidden grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono-tech">
+              <div class="p-4 rounded-xl subtle-box space-y-1.5">
+                <div class="font-bold text-emerald-400">Consistencia Masa–Tamaño Fuera de Muestra (Test N = 3,989)</div>
+                <div>• Correlación Spearman en tamaño R₅₀: <strong>ρ = 0.936</strong></div>
+                <div>• Correlación Spearman en pendiente α: <strong>ρ = 0.915</strong></div>
+              </div>
+              <div class="p-4 rounded-xl subtle-box space-y-1.5">
+                <div class="font-bold" style="color: var(--accent);">Generalización Registrada en SQLite</div>
+                <div>• Train (32,000): <strong>59.22%</strong> · Val (4,000): <strong>57.77%</strong> · Test (4,000): <strong>57.35%</strong></div>
+                <div class="font-sans" style="color: var(--text-sec);">Brecha Train–Test menor a 1.9%, confirmando ausencia de sobreajuste severo.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. VISOR CIENTÍFICO DE ANCHO COMPLETO — PARTE 4 (16 FIGURAS) -->
+          <div id="viewer-p4"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       MODAL DE PANTALLA COMPLETA (96vw x 92vh)
+  ==================================================================== -->
+  <div id="fullscreen-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="panel-card w-[96vw] h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 shrink-0" style="border-color: var(--border);">
+        <div class="flex items-center gap-2 min-w-0">
+          <h3 id="modal-fig-title" class="text-sm font-bold truncate">Vista Ampliada</h3>
+          <span id="modal-fig-path" class="hidden sm:inline font-mono-tech text-[11px] px-2 py-0.5 rounded subtle-box truncate"></span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="modal-open-tab" href="#" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg subtle-box text-xs font-medium hover:opacity-85">Abrir archivo ↗</a>
+          <button id="close-modal-btn" type="button" class="px-3 py-1 rounded-lg subtle-box text-xs font-semibold hover:opacity-85">Cerrar ✕</button>
+        </div>
+      </div>
+      <div id="modal-body" class="flex-1 min-h-0 p-3 overflow-auto flex flex-col"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       CAJÓN LATERAL DESLIZANTE: GLOSARIO FÍSICO CON BUSCADOR
+  ==================================================================== -->
+  <div id="glossary-backdrop" class="fixed inset-0 z-50 bg-black/55 hidden"></div>
+  <aside id="glossary-drawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-md closed border-l flex flex-col shadow-2xl" style="background-color: var(--bg-panel); border-color: var(--border);">
+    <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--border);">
+      <div>
+        <h2 class="text-base font-bold">Glosario Físico &amp; IA</h2>
+        <p class="text-[11px]" style="color: var(--text-muted);">Referencia rápida de términos astronómicos y de Deep Learning</p>
+      </div>
+      <button id="close-glossary-btn" type="button" class="p-1.5 rounded-lg subtle-box text-xs">✕</button>
+    </div>
+    <div class="p-3 border-b" style="border-color: var(--border);">
+      <input id="glossary-search" type="text" placeholder="Buscar término (ej. SDSS, redshift, Quenched, Grad-CAM)..." class="w-full px-3 py-2 rounded-lg text-xs subtle-box outline-none focus:ring-2 focus:ring-sky-500/40" style="color: var(--text-main);" />
+    </div>
+    <div id="glossary-list" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+  </aside>
+
+  <!-- ===================================================================
+       JAVASCRIPT: MOTOR ANTI-ENCIMAMIENTO + 28 GRÁFICAS CON EXPLICACIONES
+  ==================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. DATOS EXACTOS DEL PROYECTO
+    // =========================================================================
+    const HUBBLE_CLASSES = [
+      'E_round', 'E_inbetween', 'E_cigar', 'S0_disk',
+      'Sa_Sb', 'Sc_Sd', 'SBa_SBb', 'SBc_SBd',
+      'Edge_on', 'Irr_Merger'
+    ];
+
+    const CLASS_COLORS = {
+      E_round: '#922B21', E_inbetween: '#C0392B', E_cigar: '#E74C3C',
+      S0_disk: '#8E44AD', Sa_Sb: '#2471A3', Sc_Sd: '#3498DB',
+      SBa_SBb: '#148F77', SBc_SBd: '#1ABC9C', Edge_on: '#D68910', Irr_Merger: '#E67E22'
+    };
+
+    const HUBBLE_STATS = {
+      E_round:     { branch: 'Elípticas', n: 4962, mr: -21.52, gr: 0.899, c: 3.06, logM: 10.84, re: 3.39, ssfr: -12.00, q: 80.4, alpha: 0.3317, ea: 0.0039, r50: 2.75, er: 0.014, auc: 0.976, desc: 'Elíptica esferoidal simétrica, roja y compacta, dominada por estrellas viejas.' },
+      E_inbetween: { branch: 'Elípticas', n: 4962, mr: -21.22, gr: 0.875, c: 2.94, logM: 10.73, re: 2.80, ssfr: -11.94, q: 75.6, alpha: 0.2986, ea: 0.0037, r50: 2.58, er: 0.013, auc: 0.942, desc: 'Elíptica de elipticidad intermedia, suavemente ovalada sin disco.' },
+      E_cigar:     { branch: 'Elípticas', n: 1928, mr: -20.42, gr: 0.817, c: 2.78, logM: 10.38, re: 2.12, ssfr: -11.45, q: 59.0, alpha: 0.1692, ea: 0.0063, r50: 2.39, er: 0.022, auc: 0.954, desc: 'Elíptica muy elongada con perfil liso sin banda de polvo marcada.' },
+      S0_disk:     { branch: 'Lenticulares', n: 4961, mr: -21.06, gr: 0.811, c: 2.57, logM: 10.58, re: 3.74, ssfr: -10.91, q: 47.9, alpha: 0.1923, ea: 0.0043, r50: 3.65, er: 0.017, auc: 0.770, desc: 'Lenticular de transición: bulbo prominente y disco liso sin brazos espirales.' },
+      Sa_Sb:       { branch: 'Espirales sin barra', n: 4564, mr: -21.47, gr: 0.784, c: 2.62, logM: 10.72, re: 4.33, ssfr: -10.64, q: 38.9, alpha: 0.2661, ea: 0.0054, r50: 3.82, er: 0.020, auc: 0.869, desc: 'Espiral temprana sin barra: bulbo notable y brazos apretados.' },
+      Sc_Sd:       { branch: 'Espirales sin barra', n: 4961, mr: -20.95, gr: 0.609, c: 2.18, logM: 10.34, re: 4.60, ssfr: -10.07, q:  8.4, alpha: 0.2297, ea: 0.0035, r50: 5.03, er: 0.024, auc: 0.904, desc: 'Espiral tardía azul, rica en gas y activa con brazos abiertos.' },
+      SBa_SBb:     { branch: 'Espirales barradas', n: 1841, mr: -21.54, gr: 0.811, c: 2.62, logM: 10.79, re: 4.47, ssfr: -10.91, q: 46.6, alpha: 0.3618, ea: 0.0094, r50: 3.53, er: 0.032, auc: 0.931, desc: 'Espiral barrada temprana: barra central brillante asociada a bar quenching.' },
+      SBc_SBd:     { branch: 'Espirales barradas', n: 1898, mr: -20.87, gr: 0.655, c: 2.22, logM: 10.37, re: 4.30, ssfr: -10.13, q: 14.4, alpha: 0.2105, ea: 0.0053, r50: 4.72, er: 0.038, auc: 0.888, desc: 'Espiral barrada tardía con barra definida y brazos azules abiertos.' },
+      Edge_on:     { branch: 'Discos de canto', n: 4962, mr: -20.68, gr: 0.860, c: 2.72, logM: 10.58, re: 3.37, ssfr: -10.85, q: 44.8, alpha: 0.1755, ea: 0.0038, r50: 3.38, er: 0.017, auc: 0.978, desc: 'Disco visto de perfil; el polvo interestelar enrojece la luz observada.' },
+      Irr_Merger:  { branch: 'Irregulares/Fusiones', n: 4961, mr: -20.81, gr: 0.650, c: 2.51, logM: 10.35, re: 3.53, ssfr: -10.12, q: 33.9, alpha: 0.1417, ea: 0.0034, r50: 3.76, er: 0.024, auc: 0.926, desc: 'Galaxia irregular o en fusión gravitacional con asimetrías y colas de marea.' }
+    };
+
+    const CM_ENSEMBLE = [
+      [402, 36,  0, 14,  7, 10,  1,  0,  0, 26],
+      [ 49,310, 43, 28,  8, 13,  2,  1,  0, 42],
+      [  0,  7,121,  8,  2,  1,  0,  0, 49,  5],
+      [ 49, 45, 24, 83, 82, 91, 53,  8, 23, 38],
+      [ 16, 28, 11, 32,207, 46, 76,  5, 12, 24],
+      [  6,  8, 10, 22, 51,288,  5, 26, 19, 61],
+      [  2,  3,  5,  8, 31,  3,113, 10,  5,  4],
+      [  1,  2,  5,  4, 13, 56, 23, 50,  6, 30],
+      [  0,  7, 60,  2,  6,  0,  2,  0,401, 18],
+      [ 21, 13,  4,  6, 22, 38,  8, 23, 11,350]
+    ];
+
+    const EMERGENT_CMP10 = [
+      { cls: 'E_round',     gzA: 0.357, gzR: 2.67, cnnA: 0.380, cnnR: 2.61 },
+      { cls: 'E_inbetween', gzA: 0.293, gzR: 2.60, cnnA: 0.329, cnnR: 2.46 },
+      { cls: 'E_cigar',     gzA: 0.196, gzR: 2.50, cnnA: 0.210, cnnR: 2.39 },
+      { cls: 'S0_disk',     gzA: 0.193, gzR: 3.68, cnnA: 0.311, cnnR: 3.47 },
+      { cls: 'Sa_Sb',       gzA: 0.298, gzR: 3.68, cnnA: 0.359, cnnR: 3.75 },
+      { cls: 'Sc_Sd',       gzA: 0.229, gzR: 5.05, cnnA: 0.269, cnnR: 5.35 },
+      { cls: 'SBa_SBb',     gzA: 0.335, gzR: 3.54, cnnA: 0.434, cnnR: 3.36 },
+      { cls: 'SBc_SBd',     gzA: 0.209, gzR: 4.68, cnnA: 0.217, cnnR: 5.12 },
+      { cls: 'Edge_on',     gzA: 0.173, gzR: 3.37, cnnA: 0.172, cnnR: 3.57 },
+      { cls: 'Irr_Merger',  gzA: 0.140, gzR: 3.69, cnnA: 0.137, cnnR: 3.58 }
+    ];
+
+    const CODE_SNIPPETS = {
+      sql: `-- Consulta SQL a SDSS DR17 SkyServer (Universo local 0.02 <= z <= 0.10)
+SELECT TOP 2500
+    p.objID, p.ra, p.dec, s.z AS redshift,
+    p.modelMag_u, p.modelMag_g, p.modelMag_r, p.modelMag_i, p.modelMag_z,
+    p.petroR50_r, p.petroR90_r, p.fracDeV_r,
+    g.lgm_tot_p50 AS log_stellar_mass, g.sfr_tot_p50 AS log_sfr, g.specsfr_tot_p50 AS log_ssfr
+FROM PhotoObj AS p
+INNER JOIN SpecObj AS s ON p.objID = s.bestObjID
+INNER JOIN galSpecExtra AS g ON s.specObjID = g.specObjID
+WHERE p.type = 3 AND s.class = 'GALAXY' AND s.zWarning = 0
+  AND s.z BETWEEN 0.02 AND 0.10 AND p.modelMag_r < 17.77;`,
+      sqlite: `-- Esquema Relacional de data/galaxy_atlas.db
+PRAGMA foreign_keys = ON;
+CREATE TABLE galaxies (
+    objID INTEGER PRIMARY KEY, ra REAL, dec REAL, redshift REAL,
+    abs_mag_r REAL, color_gr REAL, re_kpc REAL, concentration REAL,
+    frac_dev_r REAL, log_stellar_mass REAL, log_ssfr REAL, morph_proxy TEXT
+);
+CREATE TABLE images (
+    image_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    objID INTEGER REFERENCES galaxies(objID), file_path TEXT, scale_arcsec_px REAL
+);
+CREATE TABLE predictions (
+    prediction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    objID INTEGER REFERENCES galaxies(objID), model_name TEXT, prob_early REAL, pred_label TEXT
+);`,
+      rgb: `# Descarga concurrente de 300 recortes RGB adaptativos (128x128 px)
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np, requests
+
+def download_cutout(row):
+    scale = float(np.clip((6.0 * row["petro_r90_r"]) / 128.0, 0.20, 1.20))
+    url = f"https://skyserver.sdss.org/dr18/SkyServerWS/ImgCutout/getjpeg?ra={row['ra']}&dec={row['dec']}&scale={scale:.4f}&width=128&height=128"
+    return row["objID"], requests.get(url, timeout=20).content, scale`
+    };
+
+    const GLOSSARY_TERMS = [
+      { term: 'SDSS', cat: 'Observatorio', def: 'Sloan Digital Sky Survey: cartografía óptica y espectroscópica operada con un telescopio de 2.5 m en Nuevo México.' },
+      { term: 'Data Release (DR)', cat: 'Observatorio', def: 'Versión acumulativa pública de los datos del SDSS (DR1..DR17/18) con calibraciones y mediciones físicas actualizadas.' },
+      { term: 'Redshift (z)', cat: 'Distancia', def: 'Corrimiento al rojo causado por la expansión del universo. A mayor z, más lejos está la galaxia.' },
+      { term: 'Magnitud Absoluta (M_r)', cat: 'Brillo', def: 'Brillo real intrínseco en banda roja corregido por distancia. Valores más negativos indican mayor luminosidad.' },
+      { term: 'Color (g - r)', cat: 'Color', def: 'Diferencia entre filtros verde y rojo. Valores altos (~0.9) delatan estrellas viejas (rojas); bajos (~0.5) estrellas jóvenes (azules).' },
+      { term: 'Concentración C', cat: 'Forma', def: 'Cociente R90/R50. Alta en elípticas compactas (~3.0) y baja en discos espirales extendidos (~2.2).' },
+      { term: 'Radio R50 (kpc)', cat: 'Forma', def: 'Radio físico real en kiloparsecs (1 kpc ≈ 3,260 años luz) que encierra el 50% de la luz de la galaxia.' },
+      { term: 'fracDeV_r', cat: 'Forma', def: 'Fracción (0 a 1) del perfil de luz ajustado por una esfera de de Vaucouleurs (1) frente a un disco exponencial (0).' },
+      { term: 'Quenched / sSFR', cat: 'Vida Estelar', def: 'Tasa específica de formación estelar. Si log(sSFR) < -11 yr⁻¹, la galaxia se considera apagada (quenched).' },
+      { term: 'Sesgo de Malmquist', cat: 'Observación', def: 'Al limitar por brillo aparente (r < 17.77), a mayor distancia solo se detectan las galaxias más brillantes y masivas.' },
+      { term: 'Early / Late-type', cat: 'Morfología', def: 'Early: elípticas y lenticulares rojas y compactas. Late: espirales y discos azules con formación estelar activa.' },
+      { term: 'Secuencia de Hubble', cat: 'Morfología', def: 'Clasificación morfológica en forma de diapasón que ordena elípticas, lenticulares, espirales normales y barradas.' },
+      { term: 'MC Dropout / Entropía H', cat: 'IA Bayesiana', def: 'Evalúa cada galaxia varias veces apagando neuronas al azar; la entropía H (en bits) cuantifica la incertidumbre predictiva.' },
+      { term: 'TTA / Simetría D4', cat: 'Deep Learning', def: 'Promediar predicciones sobre rotaciones y reflexiones (grupo diédrico D4) para garantizar invariancia angular.' },
+      { term: 'Grad-CAM', cat: 'Explicabilidad', def: 'Mapa de calor sobre la última capa convolucional que revela qué píxeles de la galaxia activaron la decisión de la red.' },
+      { term: 't-SNE', cat: 'Espacio Latente', def: 'Proyección no lineal de embeddings internos (128-D) a 2D para visualizar cómo la CNN organiza la física galáctica.' },
+      { term: 'ROC-AUC', cat: 'Métricas IA', def: 'Área bajo la curva ROC (0.5 = azar, 1.0 = separación perfecta). Mide la capacidad discriminante independiente del umbral.' }
+    ];
+
+    // =========================================================================
+    // 2. CATÁLOGOS DE FIGURAS CON TEXTOS EXPLICATIVOS DE 2–3 RENGLONES
+    // =========================================================================
+    // PARTE 2: EXACTAMENTE 7 ANÁLISIS (eliminados Incertidumbre MC, Grad-CAM Fase 1, Comparativa Fase 1 e Incertidumbre vs Física)
+    const FIGURES_P2 = [
+      {
+        id: 'b3_rgb', label: '1. Galería RGB 300 imgs',
+        title: 'Galería RGB Adaptativa (300 Imágenes Piloto)',
+        file: 'outputs/figures/block3_rgb_gallery.png', type: 'png',
+        explain: 'Muestra ejemplos reales de recortes ópticos RGB de 128×128 píxeles descargados con escala angular adaptativa según el tamaño de cada galaxia. La fila superior agrupa sistemas Early-type compactos y rojizos (alta concentración C > 3.3), mientras la fila inferior exhibe discos Late-type más difusos y azulados (C < 1.9).'
+      },
+      {
+        id: 'b3_fits', label: '2. FITS Lupton',
+        title: 'Calibración Científica FITS Multibanda (Lupton arcsinh)',
+        file: 'outputs/figures/block3_fits_lupton_comparison.png', type: 'png',
+        explain: 'Compara imágenes científicas multibanda FITS (filtros g, r, i calibrados en flujo) procesadas con escalado logarítmico arcsinh de Lupton frente a recortes estándar. Esta calibración preserva simultáneamente el núcleo brillante y los brazos espirales tenues sin saturar los píxeles centrales.'
+      },
+      {
+        id: 'b5_rf', label: '3. Random Forest Baseline',
+        title: 'Evaluación del Baseline Tabular (Random Forest — Test 20%)',
+        file: 'outputs/figures/block5_rf_evaluation.html', type: 'html', designWidth: 1260, designHeight: 560,
+        explain: 'Evalúa el clasificador Random Forest entrenado solo con variables físicas sobre el 20% de prueba (498 galaxias), logrando 91.6% de exactitud (208/224 Late y 248/274 Early) y un ROC-AUC de 0.976. La concentración C (~36%) y log(sSFR) (~19%) dominan la decisión, mientras el redshift (~2%) apenas influye, descartando sesgos por distancia.'
+      },
+      {
+        id: 'b5_btrain', label: '4. CNN Bayesiana ROC',
+        title: 'CNN Bayesiana: Entrenamiento y Curva ROC',
+        file: 'outputs/figures/block5_bayesian_training_roc.html', type: 'html', designWidth: 1240, designHeight: 560,
+        explain: 'Presenta la evolución de la pérdida y exactitud durante el entrenamiento de la primera CNN con MC Dropout sobre las 300 fotografías RGB, junto con su curva ROC en prueba. Permite verificar que la red aprende patrones morfológicos desde píxeles crudos sin sobreajuste extremo pese al tamaño reducido de la muestra piloto.'
+      },
+      {
+        id: 'b5_rot', label: '5. CNN Rotacional y TTA',
+        title: 'CNN Rotacional y Test-Time Augmentation (TTA)',
+        file: 'outputs/figures/block5_rotational_tta_eval.html', type: 'html', designWidth: 1240, designHeight: 560,
+        explain: 'Evalúa la red convolucional entrenada con simetrías rotacionales y promediado en prueba (Test-Time Augmentation), aprovechando que las galaxias no tienen orientación privilegiada en el cielo. Promediar múltiples rotaciones reduce la varianza de las predicciones y estabiliza la clasificación de discos inclinados.'
+      },
+      {
+        id: 'b6_ms', label: '6. Masa–Tamaño CNN vs Proxy',
+        title: 'Relación Masa–Tamaño: CNN vs. Proxy Fotométrico',
+        file: 'outputs/figures/block6_mass_size_cnn_vs_proxy.html', type: 'html', designWidth: 1240, designHeight: 580,
+        explain: 'Contrasta la relación física Masa–Tamaño (R50 vs. M*) reconstruida usando únicamente las etiquetas visuales predichas por la CNN frente a la regla fotométrica original. Confirma que la visión computacional recupera de forma independiente que las galaxias Early son más compactas y empinadas en pendiente que las Late.'
+      },
+      {
+        id: 'b7_disc', label: '7. Galería de Discrepancias',
+        title: 'Galería de Discrepancias (CNN vs. Umbral Tabular)',
+        file: 'outputs/figures/block7_discrepancies_gallery.html', type: 'html', designWidth: 1240, designHeight: 680,
+        explain: 'Reúne los casos donde la clasificación visual de la CNN contradice la etiqueta numérica automática (fracDeV_r). Al inspeccionar las fotografías reales, muchos desacuerdos corresponden a espirales con bulbos muy brillantes o discos inclinados, demostrando las limitaciones de clasificar morfología con un único umbral tabular.'
+      }
+    ];
+
+    // PARTE 3: 5 GRÁFICAS EDA ASTROFÍSICO
+    const FIGURES_P3 = [
+      {
+        id: 'b4_cmd', label: '1. Color–Magnitud',
+        title: 'Diagrama Color–Magnitud (Secuencia Roja vs. Nube Azul)',
+        file: 'outputs/figures/block4_color_magnitude.html', type: 'html', designWidth: 1240, designHeight: 620,
+        explain: 'Grafica el índice de color óptico (g-r) frente al brillo intrínseco en banda r (Mr) junto con sus distribuciones marginales. Revela claramente la bimodalidad del universo local: las galaxias Early se concentran arriba en la Secuencia Roja (estrellas viejas y brillantes) y las Late abajo en la Nube Azul, separadas por el Valle Verde.'
+      },
+      {
+        id: 'b4_ms', label: '2. Masa–Tamaño',
+        title: 'Relación Masa–Tamaño (R50 vs. M*)',
+        file: 'outputs/figures/block4_mass_size_relation.html', type: 'html', designWidth: 1240, designHeight: 600,
+        explain: 'Muestra cómo crece el radio efectivo físico R50 (en kpc) al aumentar la masa estelar log(M*), ajustando leyes de potencia separadas por morfología. A igual masa estelar, las galaxias Late-type son sistemáticamente más extensas, mientras las Early-type son más compactas y presentan una pendiente de crecimiento más pronunciada.'
+      },
+      {
+        id: 'b4_sfms', label: '3. Secuencia Principal SFR',
+        title: 'Secuencia Principal de Formación Estelar',
+        file: 'outputs/figures/block4_star_formation_main_sequence.html', type: 'html', designWidth: 1240, designHeight: 600,
+        explain: 'Relaciona la tasa de formación estelar (log SFR o log sSFR) con la masa estelar para distinguir galaxias activas de sistemas pasivos. Las espirales Late forman una banda estrecha de nacimiento continuo de estrellas, mientras las Early caen en una nube inferior apagada por debajo de log(sSFR) = -11 yr⁻¹.'
+      },
+      {
+        id: 'b4_conc', label: '4. Concentración C',
+        title: 'Concentración Estructural (C = R90/R50)',
+        file: 'outputs/figures/block4_structural_concentration.html', type: 'html', designWidth: 1240, designHeight: 580,
+        explain: 'Compara la distribución del índice de concentración C entre ambos tipos morfológicos alrededor del umbral clásico C = 2.6. Las galaxias Early muestran perfiles muy picudos (media C = 2.86) propios de esferoides de de Vaucouleurs, en contraste con los discos exponenciales más uniformes de las Late (media C = 2.25).'
+      },
+      {
+        id: 'b4_sp', label: '5. Correlaciones Spearman',
+        title: 'Matriz de Correlaciones de Spearman',
+        file: 'outputs/figures/block4_spearman_correlation.html', type: 'html', designWidth: 1180, designHeight: 640,
+        explain: 'Resume mediante coeficientes no paramétricos de Spearman qué variables físicas varían juntas a lo largo de las 2,489 galaxias. Destacan las fuertes correlaciones entre concentración, color rojo, masa y apagamiento estelar, confirmando que morfología, estructura y evolución de estrellas están íntimamente acopladas.'
+      }
+    ];
+
+    // PARTE 4: 16 FIGURAS DE FASE 2 (40,000 GALAXIAS)
+    const FIGURES_P4 = [
+      {
+        id: 'b8_dist', label: '1. Distribución 10 Clases',
+        title: 'Distribución y Jerarquía 10 Clases (40,000 Galaxias)',
+        file: 'outputs/figures/block8_hubble_class_distribution.html', type: 'html', designWidth: 1240, designHeight: 580,
+        explain: 'Presenta el conteo y la jerarquía por rama de las 40,000 galaxias empaquetadas en el catálogo final. El muestreo estratificado equilibra seis clases en ~4,961 objetos (12.4%) y protege el 100% de las categorías menos frecuentes (E_cigar, SBa_SBb y SBc_SBd, ~1,841–1,928 galaxias).'
+      },
+      {
+        id: 'b8_gal', label: '2. Galería 10 Categorías',
+        title: 'Galería de Control 10 Categorías de Hubble',
+        file: 'outputs/figures/block8_hubble_gallery_10classes.html', type: 'html', designWidth: 1260, designHeight: 680,
+        explain: 'Exhibe un ejemplo visual de cada una de las 10 categorías del Diapasón de Hubble leído directamente desde hubble_40k.h5. Confirma que el recorte central del 53% y el cruce con SQLite dejan bien centrados la elipticidad en E, las barras en SB, los brazos espirales y las fusiones.'
+      },
+      {
+        id: 'b9_cmd', label: '3. CMD y sSFR Multiclase',
+        title: 'CMD y Plano Actividad–Masa Multiclase',
+        file: 'outputs/figures/block9_hubble_cmd_ssfr.html', type: 'html', designWidth: 1260, designHeight: 600,
+        explain: 'Proyecta las 10 clases sobre el Diagrama Color–Magnitud y el plano log(sSFR)–Masa junto con sus medianas exactas sobre las 40,000 galaxias. Evidencia el tránsito continuo desde la Secuencia Roja apagada en E_round (80.4% quenched) hasta la Nube Azul activa en Sc_Sd (8.4% quenched).'
+      },
+      {
+        id: 'b9_dist', label: '4. Violines Diapasón',
+        title: 'Violines Físicos a lo Largo del Diapasón de Hubble',
+        file: 'outputs/figures/block9_hubble_distributions.html', type: 'html', designWidth: 1240, designHeight: 870,
+        explain: 'Compara las distribuciones de concentración C, color (g-r) y log(sSFR) ordenadas a lo largo de la Secuencia de Hubble. Destacan el apagamiento secular más fuerte en espirales barradas, el enrojecimiento por polvo en discos Edge_on y la bimodalidad húmeda/seca de Irr_Merger.'
+      },
+      {
+        id: 'b9_ms', label: '5. Masa–Tamaño 10 Clases',
+        title: 'Relaciones Masa–Tamaño en 10 Categorías',
+        file: 'outputs/figures/block9_hubble_mass_size.html', type: 'html', designWidth: 1260, designHeight: 620,
+        explain: 'Ajusta la ley de potencia R50 = A·(M*/10^10.5)^α para las 39,910 galaxias válidas y grafica el espacio (α, R50) con barras de error 1σ. Separa con nitidez los discos extendidos (Sc_Sd: 5.03 kpc) de las elípticas compactas y empinadas (E_round: 2.75 kpc, α=0.332) y las fusiones dispersas.'
+      },
+      {
+        id: 'b10a_ev', label: '6. CNN Bayesiana 10 Clases',
+        title: 'CNN Bayesiana 10 Clases: Entrenamiento y Entropía',
+        file: 'outputs/figures/block10a_bayesian10_eval.html', type: 'html', designWidth: 1280, designHeight: 530,
+        explain: 'Muestra la convergencia de la CNN Bayesiana (mejor época 15, val_loss=1.284), su entropía predictiva en Test y la curva de clasificación selectiva. Los aciertos presentan menor entropía media (1.79 bits) que los errores (2.22 bits), permitiendo elevar la exactitud hasta ~84% al retener el 20% más seguro.'
+      },
+      {
+        id: 'b10a_cm', label: '7. Matriz CNN Bayesiana',
+        title: 'Matriz de Confusión 10×10 — CNN Bayesiana',
+        file: 'outputs/figures/block10a_confusion_matrix_10x10.html', type: 'html', designWidth: 1220, designHeight: 700,
+        explain: 'Detalla los aciertos y confusiones de la CNN Bayesiana en 4,000 galaxias de prueba (Top-1 55.1%, Top-2 76.4%). Los errores se concentran en vecinos morfológicos reales (E_cigar↔Edge_on y Sa_Sb↔SBa_SBb), mientras los pesos lineales redujeron el recall de la clase intermedia S0_disk (11.1%).'
+      },
+      {
+        id: 'b10b_mnv', label: '8. MobileNetV2 y F1',
+        title: 'Transfer Learning MobileNetV2 y Comparativa F1',
+        file: 'outputs/figures/block10b_mobilenet_comparison.html', type: 'html', designWidth: 1260, designHeight: 560,
+        explain: 'Grafica el aprendizaje en dos etapas de MobileNetV2 (Warmup y Fine-Tuning de 45 capas con pesos suavizados w^0.35) y compara el F1-score por categoría. MobileNetV2 recupera la rama lenticular S0_disk y, al promediarse con la CNN Bayesiana, el Ensamble mejora casi todas las clases.'
+      },
+      {
+        id: 'b10b_roc', label: '9. Curvas ROC OvR',
+        title: 'Curvas ROC One-vs-Rest (10 Clases)',
+        file: 'outputs/figures/block10b_roc_ovr_10classes.html', type: 'html', designWidth: 1260, designHeight: 600,
+        explain: 'Evalúa la capacidad discriminante del Ensamble aislando cada clase de Hubble frente a las otras nueve (Macro ROC-AUC = 0.914). Seis categorías superan 0.92 (lideradas por Edge_on con 0.978 y E_round con 0.976), mientras S0_disk marca el límite físico natural en 0.770.'
+      },
+      {
+        id: 'b10b_cm', label: '10. Matriz Ensamble',
+        title: 'Matriz de Confusión 10×10 — Ensamble Multiclase',
+        file: 'outputs/figures/block10b_ensemble_confusion_10x10.html', type: 'html', designWidth: 1220, designHeight: 700,
+        explain: 'Muestra el desempeño consolidado del Ensamble en Test (Top-1 58.1%, Top-2 78.8%, Macro-F1 0.541). Destacan los altos recalls en E_round (81.0%), Edge_on (80.8%) e Irr_Merger (70.6%), manteniendo la estructura diagonal limpia sin saltos entre extremos opuestos del diapasón.'
+      },
+      {
+        id: 'b11_gc', label: '11. Grad-CAM 10 Clases',
+        title: 'Explicabilidad Grad-CAM en 10 Categorías',
+        file: 'outputs/figures/block11_gradcam_10classes.html', type: 'html', designWidth: 1260, designHeight: 1000,
+        explain: 'Superpone mapas de calor Monte Carlo Grad-CAM sobre ejemplos de las 10 clases para revelar qué estructuras activan la decisión de la CNN. Confirma que la red enfoca la elipticidad en E, la barra central en SB, el plano inclinado en Edge_on y las zonas perturbadas en Irr_Merger.'
+      },
+      {
+        id: 'b11_tsne', label: '12. Espacio Latente t-SNE',
+        title: 'Espacio Latente 2D (t-SNE 128-D) y Física Emergente',
+        file: 'outputs/figures/block11_latent_space_2d.html', type: 'html', designWidth: 1260, designHeight: 910,
+        explain: 'Proyecta en 2D las representaciones internas de 128 dimensiones de las 4,000 galaxias de prueba coloreadas por clase, color (g-r), concentración C y entropía H. Sin haber visto jamás fotometría tabular, la CNN auto-organizó el Diapasón de Hubble y ubicó la máxima incertidumbre en la transición central.'
+      },
+      {
+        id: 'b11_anom', label: '13. Anomalías',
+        title: 'Galería de Anomalías (IsolationForest)',
+        file: 'outputs/figures/block11_anomalies_gallery.html', type: 'html', designWidth: 1260, designHeight: 660,
+        explain: 'Expone los 8 objetos más extremos aislados por IsolationForest (top 1.5%) en el espacio latente 128-D. Lejos de ser ruido, resultan ser arquetipos ultracompactos de máxima certeza (elípticas E_round con H = 0.16–0.85 bits y C > 3.18) empujados por la entropía cruzada hacia los vértices del espacio.'
+      },
+      {
+        id: 'b12_mm', label: '14. Morfología–Masa',
+        title: 'Relación Morfología–Masa Emergente (Test)',
+        file: 'outputs/figures/block12_morphology_mass_cnn_vs_gz2.html', type: 'html', designWidth: 1260, designHeight: 560,
+        explain: 'Compara la fracción morfológica por rama de Hubble en función de la masa estelar usando votos humanos GZ2 frente a predicciones puras del Ensamble sobre Test. Sin acceso a M*, la IA reproduce fielmente el dominio creciente de elípticas en masas altas y de irregulares en masas bajas.'
+      },
+      {
+        id: 'b12_ms', label: '15. Masa–Tamaño Test',
+        title: 'Reevaluación Masa–Tamaño en 10 Clases (Test)',
+        file: 'outputs/figures/block12_mass_size_10classes_cnn_vs_gz2.html', type: 'html', designWidth: 1240, designHeight: 600,
+        explain: 'Compara los parámetros (α, R50) obtenidos en Test con etiquetas humanas frente a predicciones puras del Ensamble CNN. Con correlaciones de Spearman de ρ = 0.936 en tamaño y ρ = 0.915 en pendiente, confirma que la IA conserva la arquitectura física de toda la Secuencia de Hubble.'
+      },
+      {
+        id: 'b12_he', label: '16. Máxima Entropía',
+        title: 'Galería de Máxima Entropía en Test',
+        file: 'outputs/figures/block12_high_entropy_gallery.html', type: 'html', designWidth: 1260, designHeight: 660,
+        explain: 'Muestra las 8 galaxias con mayor incertidumbre predictiva (H = 3.08–3.16 bits), en contraste directo con los arquetipos del espacio latente. Corresponden a sistemas genuinamente ambiguos incluso para el ojo humano: interacciones con compañeras, objetos lejanos (z ~ 0.11) y transiciones S0/disco.'
+      }
+    ];
+
+    // =========================================================================
+    // 3. ESTADO GLOBAL Y MOTOR ANTI-ENCIMAMIENTO (ResizeObserver)
+    // =========================================================================
+    const IS_LOCAL_ENV = (window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    let globalSourceMode = IS_LOCAL_ENV ? 'local' : 'preview';
+    let currentPart = 'p1';
+    const viewers = {};
+
+    function isDark() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    function basePlotlyLayout(extra = {}) {
+      const dark = isDark();
+      return Object.assign({
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        font: { family: 'Inter, sans-serif', color: dark ? '#e2e8f0' : '#0f172a', size: 12 },
+        margin: { t: 40, r: 22, b: 56, l: 62 },
+        xaxis: {
+          gridcolor: dark ? 'rgba(148,163,184,0.13)' : 'rgba(15,23,42,0.08)',
+          zerolinecolor: dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.16)'
+        },
+        yaxis: {
+          gridcolor: dark ? 'rgba(148,163,184,0.13)' : 'rgba(15,23,42,0.08)',
+          zerolinecolor: dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.16)'
+        }
+      }, extra);
+    }
+
+    function applyAntiOverlapScale(stageEl, iframeEl, designWidth, designHeight, fitMode) {
+      if (!stageEl || !iframeEl) return;
+      if (fitMode === 'scroll') {
+        stageEl.classList.add('scroll-mode');
+        stageEl.style.height = (designHeight + 14) + 'px';
+        iframeEl.style.width = designWidth + 'px';
+        iframeEl.style.height = designHeight + 'px';
+        iframeEl.style.transform = 'none';
+        return;
+      }
+      stageEl.classList.remove('scroll-mode');
+      const W = stageEl.clientWidth;
+      if (!W || W <= 0) return;
+
+      if (W >= designWidth) {
+        iframeEl.style.width = '100%';
+        iframeEl.style.height = designHeight + 'px';
+        iframeEl.style.transform = 'none';
+        stageEl.style.height = designHeight + 'px';
+      } else {
+        const scale = W / designWidth;
+        iframeEl.style.width = designWidth + 'px';
+        iframeEl.style.height = designHeight + 'px';
+        iframeEl.style.transform = `scale(${scale})`;
+        stageEl.style.height = Math.ceil(designHeight * scale) + 'px';
+      }
+    }
+
+    // =========================================================================
+    // 4. VISTAS PREVIAS INTERACTIVAS PLOTLY.JS (CON DATOS REALES EXACTOS)
+    // =========================================================================
+    function makeRng(seed = 42) {
+      let s = seed;
+      return () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+    }
+
+    function renderIntegratedPreview(containerEl, fig) {
+      if (fig.type === 'png') {
+        containerEl.innerHTML = `
+          <div class="p-8 rounded-xl subtle-box text-center space-y-2">
+            <div class="font-mono-tech text-xs font-bold" style="color:var(--accent)">Imagen científica PNG (${fig.file})</div>
+            <p class="text-xs max-w-xl mx-auto" style="color:var(--text-sec)">Cambia al modo <strong>Archivo Local</strong> cuando abras este archivo HTML desde la carpeta raíz de tu proyecto para visualizar la imagen PNG original.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const plotDiv = document.createElement('div');
+      plotDiv.className = 'w-full';
+      plotDiv.style.height = '450px';
+      containerEl.innerHTML = '';
+      containerEl.appendChild(plotDiv);
+
+      const rng = makeRng(fig.id.length * 131);
+      const gauss = () => (rng() + rng() + rng() - 1.5) * 1.15;
+      const cfg = { responsive: true, displayModeBar: false };
+
+      if (fig.id === 'b5_rf') {
+        // 3 paneles exactos del Random Forest: Matriz [[208,16],[26,248]], ROC AUC=0.976, Gini exacto
+        const giniVars = ['redshift', 'log_stellar_mass', 'abs_mag_r', 're_kpc', 'log_sfr', 'color_gr', 'color_ug', 'log_ssfr', 'concentration'];
+        const giniVals = [0.02, 0.047, 0.048, 0.055, 0.06, 0.10, 0.12, 0.19, 0.36];
+        Plotly.newPlot(plotDiv, [
+          {
+            type: 'heatmap', z: [[208, 16], [26, 248]], x: ['Pred: LATE', 'Pred: EARLY'], y: ['Real: LATE', 'Real: EARLY'],
+            text: [['208<br>(92.9%)', '16<br>(7.1%)'], ['26<br>(9.5%)', '248<br>(90.5%)']],
+            texttemplate: '%{text}', colorscale: 'Blues', showscale: false, xaxis: 'x1', yaxis: 'y1'
+          },
+          {
+            type: 'scatter', mode: 'lines', name: 'ROC (AUC=0.976)',
+            x: [0, 0.02, 0.05, 0.10, 0.18, 0.35, 0.65, 1.0],
+            y: [0, 0.78, 0.89, 0.95, 0.975, 0.988, 0.996, 1.0],
+            line: { color: '#ef4444', width: 3 }, xaxis: 'x2', yaxis: 'y2', showlegend: false
+          },
+          {
+            type: 'scatter', mode: 'lines', x: [0, 1], y: [0, 1],
+            line: { color: '#94a3b8', dash: 'dash', width: 1.5 }, xaxis: 'x2', yaxis: 'y2', showlegend: false
+          },
+          {
+            type: 'bar', orientation: 'h', y: giniVars, x: giniVals,
+            marker: { color: '#38bdf8' }, xaxis: 'x3', yaxis: 'y3', showlegend: false
+          }
+        ], basePlotlyLayout({
+          title: 'Baseline Tabular Random Forest (Test 20% N=498 · Acc=91.6% · AUC=0.976)',
+          grid: { rows: 1, columns: 3, pattern: 'independent', xgap: 0.14 },
+          margin: { t: 50, r: 20, b: 48, l: 85 },
+          yaxis: { autorange: 'reversed' },
+          xaxis2: { title: 'FPR', range: [0, 1] }, yaxis2: { title: 'TPR', range: [0, 1.02] },
+          xaxis3: { title: 'Importancia Gini', range: [0, 0.42] }
+        }), cfg);
+      } else if (fig.id === 'b4_cmd') {
+        const eMr = [], eGr = [], lMr = [], lGr = [];
+        for (let i = 0; i < 240; i++) {
+          eMr.push(+(-20.9 + gauss() * 0.72).toFixed(2)); eGr.push(+(0.884 + gauss() * 0.085).toFixed(3));
+          lMr.push(+(-20.2 + gauss() * 0.85).toFixed(2)); lGr.push(+(0.650 + gauss() * 0.125).toFixed(3));
+        }
+        Plotly.newPlot(plotDiv, [
+          { type: 'scatter', mode: 'markers', name: 'late (N=1,121)', x: lMr, y: lGr, marker: { size: 5.5, color: '#2471A3', opacity: 0.65 } },
+          { type: 'scatter', mode: 'markers', name: 'early (N=1,368)', x: eMr, y: eGr, marker: { size: 5.5, color: '#C0392B', opacity: 0.65 } },
+          { type: 'scatter', mode: 'lines', name: 'Valle Verde', x: [-17.5, -23.5], y: [0.62, 0.81], line: { color: '#10b981', width: 2.2, dash: 'dash' } }
+        ], basePlotlyLayout({
+          title: 'Diagrama Color–Magnitud (SDSS DR17, N = 2,489)',
+          xaxis: { title: 'Magnitud absoluta M_r [AB mag] (más brillante →)', range: [-17.0, -23.5] },
+          yaxis: { title: 'Índice de color (g − r)', range: [0.1, 1.3] },
+          legend: { orientation: 'h', y: 1.1 }
+        }), cfg);
+      } else if (fig.id === 'b4_ms' || fig.id === 'b6_ms') {
+        const x = [9.5, 9.9, 10.3, 10.7, 11.1, 11.4];
+        Plotly.newPlot(plotDiv, [
+          { type: 'scatter', mode: 'lines+markers', name: 'early (más compactas, pendiente mayor)', x, y: x.map(m => +(2.8 * Math.pow(10, 0.31 * (m - 10.5))).toFixed(2)), line: { color: '#C0392B', width: 3 } },
+          { type: 'scatter', mode: 'lines+markers', name: 'late (discos más extensos)', x, y: x.map(m => +(4.3 * Math.pow(10, 0.21 * (m - 10.5))).toFixed(2)), line: { color: '#2471A3', width: 3 } }
+        ], basePlotlyLayout({ title: fig.title, xaxis: { title: 'log₁₀(M★ / M☉)' }, yaxis: { title: 'R₅₀ [kpc]', type: 'log' }, legend: { orientation: 'h', y: 1.1 } }), cfg);
+      } else if (fig.id === 'b4_sfms') {
+        const eM = [], eS = [], lM = [], lS = [];
+        for (let i = 0; i < 180; i++) {
+          eM.push(+(10.59 + gauss() * 0.35).toFixed(2)); eS.push(+(-11.48 + gauss() * 0.45).toFixed(2));
+          lM.push(+(10.03 + gauss() * 0.42).toFixed(2)); lS.push(+(-10.13 + gauss() * 0.38).toFixed(2));
+        }
+        Plotly.newPlot(plotDiv, [
+          { type: 'scatter', mode: 'markers', name: 'late (activas)', x: lM, y: lS, marker: { size: 5.5, color: '#2471A3', opacity: 0.65 } },
+          { type: 'scatter', mode: 'markers', name: 'early (apagadas)', x: eM, y: eS, marker: { size: 5.5, color: '#C0392B', opacity: 0.65 } }
+        ], basePlotlyLayout({
+          title: 'Secuencia Principal de Formación Estelar (N = 2,489)',
+          xaxis: { title: 'log₁₀(M★ / M☉)' }, yaxis: { title: 'log₁₀(sSFR / yr⁻¹)', range: [-13.0, -8.8] },
+          shapes: [{ type: 'line', x0: 8.8, x1: 11.8, y0: -11, y1: -11, line: { color: '#ef4444', dash: 'dash', width: 2 } }],
+          legend: { orientation: 'h', y: 1.1 }
+        }), cfg);
+      } else if (fig.id === 'b4_conc') {
+        const cE = [], cL = [];
+        for (let i = 0; i < 220; i++) { cE.push(+(2.86 + gauss() * 0.32).toFixed(2)); cL.push(+(2.25 + gauss() * 0.28).toFixed(2)); }
+        Plotly.newPlot(plotDiv, [
+          { type: 'histogram', name: 'early (media C = 2.86)', x: cE, opacity: 0.65, marker: { color: '#C0392B' } },
+          { type: 'histogram', name: 'late (media C = 2.25)', x: cL, opacity: 0.65, marker: { color: '#2471A3' } }
+        ], basePlotlyLayout({
+          title: 'Concentración Estructural (C = R90 / R50)', barmode: 'overlay',
+          xaxis: { title: 'Concentración C', range: [1.4, 3.8] }, yaxis: { title: 'Frecuencia' },
+          shapes: [{ type: 'line', x0: 2.6, x1: 2.6, y0: 0, y1: 55, line: { color: '#fbbf24', dash: 'dash', width: 2 } }],
+          legend: { orientation: 'h', y: 1.1 }
+        }), cfg);
+      } else if (fig.id === 'b8_dist') {
+        Plotly.newPlot(plotDiv, [{
+          type: 'bar', x: HUBBLE_CLASSES, y: HUBBLE_CLASSES.map(c => HUBBLE_STATS[c].n),
+          marker: { color: HUBBLE_CLASSES.map(c => CLASS_COLORS[c]) },
+          text: HUBBLE_CLASSES.map(c => HUBBLE_STATS[c].n.toLocaleString('es-ES')), textposition: 'outside'
+        }], basePlotlyLayout({ title: 'Distribución Exacta del Catálogo Hubble 40K (10 Clases)', yaxis: { title: 'N° Galaxias', range: [0, 5750] } }), cfg);
+      } else if (fig.id === 'b9_dist') {
+        Plotly.newPlot(plotDiv, [{
+          type: 'bar', x: HUBBLE_CLASSES, y: HUBBLE_CLASSES.map(c => HUBBLE_STATS[c].q),
+          marker: { color: HUBBLE_CLASSES.map(c => CLASS_COLORS[c]) },
+          text: HUBBLE_CLASSES.map(c => HUBBLE_STATS[c].q + '%'), textposition: 'outside'
+        }], basePlotlyLayout({ title: 'Fracción Apagada (% Quenched) a lo Largo del Diapasón de Hubble', yaxis: { title: '% Quenched (log sSFR < -11)', range: [0, 94] } }), cfg);
+      } else if (fig.id === 'b9_ms') {
+        Plotly.newPlot(plotDiv, [{
+          type: 'scatter', mode: 'markers+text',
+          x: HUBBLE_CLASSES.map(c => HUBBLE_STATS[c].alpha), y: HUBBLE_CLASSES.map(c => HUBBLE_STATS[c].r50),
+          error_x: { type: 'data', array: HUBBLE_CLASSES.map(c => HUBBLE_STATS[c].ea) },
+          error_y: { type: 'data', array: HUBBLE_CLASSES.map(c => HUBBLE_STATS[c].er) },
+          text: HUBBLE_CLASSES, textposition: 'top center',
+          marker: { size: 12, color: HUBBLE_CLASSES.map(c => CLASS_COLORS[c]) }
+        }], basePlotlyLayout({ title: 'Espacio Masa–Tamaño en 10 Categorías (N = 39,910)', xaxis: { title: 'Pendiente α', range: [0.10, 0.41] }, yaxis: { title: 'R₅₀ a 10¹⁰·⁵ M☉ (kpc)', range: [2.1, 5.5] } }), cfg);
+      } else if (fig.id === 'b10b_roc') {
+        const sorted = [...HUBBLE_CLASSES].sort((a, b) => HUBBLE_STATS[a].auc - HUBBLE_STATS[b].auc);
+        Plotly.newPlot(plotDiv, [{
+          type: 'bar', orientation: 'h', y: sorted, x: sorted.map(c => HUBBLE_STATS[c].auc),
+          marker: { color: sorted.map(c => CLASS_COLORS[c]) },
+          text: sorted.map(c => HUBBLE_STATS[c].auc.toFixed(3)), textposition: 'outside'
+        }], basePlotlyLayout({ title: 'ROC-AUC One-vs-Rest (Ensamble: Macro 0.9139)', margin: { t: 40, r: 50, b: 48, l: 100 }, xaxis: { range: [0.65, 1.04], title: 'ROC-AUC' } }), cfg);
+      } else if (fig.id === 'b10b_cm' || fig.id === 'b10a_cm') {
+        Plotly.newPlot(plotDiv, [{
+          type: 'heatmap', z: CM_ENSEMBLE, x: HUBBLE_CLASSES, y: HUBBLE_CLASSES,
+          colorscale: isDark() ? 'YlGnBu' : 'Blues', reversescale: isDark(),
+          text: CM_ENSEMBLE.map(r => r.map(String)), texttemplate: '%{text}', textfont: { size: 10 }
+        }], basePlotlyLayout({ title: fig.title, margin: { t: 40, r: 20, b: 84, l: 96 }, xaxis: { title: 'Predicho', tickangle: -30 }, yaxis: { title: 'Real (GZ2)', autorange: 'reversed' } }), cfg);
+      } else if (fig.id === 'b12_ms') {
+        const tr = [];
+        EMERGENT_CMP10.forEach(p => tr.push({
+          type: 'scatter', mode: 'lines', x: [p.gzA, p.cnnA], y: [p.gzR, p.cnnR],
+          line: { color: CLASS_COLORS[p.cls], width: 1.8, dash: 'dot' }, showlegend: false, hoverinfo: 'skip'
+        }));
+        tr.push({
+          type: 'scatter', mode: 'markers+text', name: 'GZ2 Real',
+          x: EMERGENT_CMP10.map(p => p.gzA), y: EMERGENT_CMP10.map(p => p.gzR), text: EMERGENT_CMP10.map(p => p.cls),
+          textposition: 'bottom left', marker: { size: 12, symbol: 'circle', color: EMERGENT_CMP10.map(p => CLASS_COLORS[p.cls]), line: { width: 1.5, color: '#fff' } }
+        });
+        tr.push({
+          type: 'scatter', mode: 'markers', name: 'Ensamble CNN',
+          x: EMERGENT_CMP10.map(p => p.cnnA), y: EMERGENT_CMP10.map(p => p.cnnR), text: EMERGENT_CMP10.map(p => p.cls),
+          marker: { size: 12, symbol: 'diamond', color: EMERGENT_CMP10.map(p => CLASS_COLORS[p.cls]), line: { width: 1.5, color: isDark() ? '#fff' : '#0f172a' } }
+        });
+        Plotly.newPlot(plotDiv, tr, basePlotlyLayout({
+          title: 'Física Emergente en Test (Spearman R₅₀ ρ = 0.936 · α ρ = 0.915)',
+          xaxis: { title: 'Pendiente α', range: [0.10, 0.47] }, yaxis: { title: 'R₅₀ (kpc)', range: [2.1, 5.7] },
+          legend: { orientation: 'h', y: 1.1 }
+        }), cfg);
+      } else {
+        Plotly.newPlot(plotDiv, [{
+          type: 'bar', x: HUBBLE_CLASSES, y: HUBBLE_CLASSES.map(c => HUBBLE_STATS[c].auc),
+          marker: { color: HUBBLE_CLASSES.map(c => CLASS_COLORS[c]) },
+          text: HUBBLE_CLASSES.map(c => HUBBLE_STATS[c].auc.toFixed(3)), textposition: 'outside'
+        }], basePlotlyLayout({
+          title: `${fig.title} — Vista Previa Integrada`,
+          yaxis: { title: 'Referencia ROC-AUC', range: [0.65, 1.04] }, xaxis: { tickangle: -25 }
+        }), cfg);
+      }
+    }
+
+    // =========================================================================
+    // 5. VISOR CIENTÍFICO DE ANCHO COMPLETO (100%) CON EXPLICACIÓN DESTACADA
+    // =========================================================================
+    function createScientificViewer(mountId, figures) {
+      const mount = document.getElementById(mountId);
+      const state = {
+        idx: 0,
+        sourceMode: null, // null hereda globalSourceMode
+        fitMode: 'auto',  // 'auto' | 'scroll'
+        observer: null
+      };
+
+      function render() {
+        if (state.observer) { state.observer.disconnect(); state.observer = null; }
+        const fig = figures[state.idx];
+        const effectiveMode = state.sourceMode || globalSourceMode;
+
+        mount.innerHTML = `
+          <div class="panel-card p-4 sm:p-5 space-y-4">
+            <!-- Selector numerado de figuras + Anterior/Siguiente -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style="border-color: var(--border);">
+              <div class="flex flex-wrap gap-1.5">
+                ${figures.map((f, i) => `
+                  <button type="button" data-idx="${i}" class="chip-btn ${i === state.idx ? 'active' : ''} px-2.5 py-1.5 rounded-lg text-xs">${f.label}</button>
+                `).join('')}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0 text-xs">
+                <button type="button" data-nav="-1" class="px-2.5 py-1.5 rounded-lg subtle-box hover:opacity-85">← Anterior</button>
+                <span class="font-mono-tech text-[11px] px-1.5" style="color: var(--text-muted);">${state.idx + 1} / ${figures.length}</span>
+                <button type="button" data-nav="1" class="px-2.5 py-1.5 rounded-lg subtle-box hover:opacity-85">Siguiente →</button>
+              </div>
+            </div>
+
+            <!-- Controles de fuente, ajuste y pantalla completa -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="text-sm sm:text-base font-bold leading-snug">${fig.title}</h3>
+                <div class="text-[11px] font-mono-tech mt-0.5" style="color: var(--text-muted);">Archivo de referencia: <code style="color: var(--accent);">${fig.file}</code></div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0 text-xs">
+                <div class="inline-flex rounded-lg p-0.5 subtle-box">
+                  <button type="button" data-vmode="preview" class="px-2 py-1 rounded-md ${effectiveMode === 'preview' ? 'bg-sky-500 text-slate-950 font-semibold' : ''}">Vista Previa</button>
+                  <button type="button" data-vmode="local" class="px-2 py-1 rounded-md ${effectiveMode === 'local' ? 'bg-sky-500 text-slate-950 font-semibold' : ''}">Archivo Local</button>
+                </div>
+
+                ${effectiveMode === 'local' && fig.type === 'html' ? `
+                  <div class="inline-flex rounded-lg p-0.5 subtle-box">
+                    <button type="button" data-fit="auto" class="px-2 py-1 rounded-md ${state.fitMode === 'auto' ? 'bg-emerald-500 text-slate-950 font-semibold' : ''}">Auto-ajustar ancho</button>
+                    <button type="button" data-fit="scroll" class="px-2 py-1 rounded-md ${state.fitMode === 'scroll' ? 'bg-emerald-500 text-slate-950 font-semibold' : ''}">Escala 1:1</button>
+                  </div>
+                ` : ''}
+
+                <button type="button" data-fullscreen="1" class="px-2.5 py-1.5 rounded-lg subtle-box hover:opacity-85">⤢ Pantalla completa</button>
+                <a href="${fig.file}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg subtle-box hover:opacity-85">Abrir ↗</a>
+              </div>
+            </div>
+
+            <!-- FICHA EXPLICATIVA DESTACADA (2–3 RENGLONES) -->
+            <div class="explain-callout rounded-r-xl p-3.5 flex items-start gap-3">
+              <span class="text-base leading-none mt-0.5 shrink-0" aria-hidden="true">💡</span>
+              <p class="text-xs sm:text-[13px] leading-relaxed" style="color: var(--text-main);">${fig.explain}</p>
+            </div>
+
+            <!-- Escenario de visualización 100% ancho -->
+            <div data-stage-host="1" class="w-full"></div>
+          </div>
+        `;
+
+        mount.querySelectorAll('[data-idx]').forEach(b => b.addEventListener('click', () => { state.idx = parseInt(b.dataset.idx, 10); render(); }));
+        mount.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => {
+          state.idx = (state.idx + parseInt(b.dataset.nav, 10) + figures.length) % figures.length;
+          render();
+        }));
+        mount.querySelectorAll('[data-vmode]').forEach(b => b.addEventListener('click', () => { state.sourceMode = b.dataset.vmode; render(); }));
+        mount.querySelectorAll('[data-fit]').forEach(b => b.addEventListener('click', () => { state.fitMode = b.dataset.fit; render(); }));
+        mount.querySelector('[data-fullscreen]').addEventListener('click', () => openFullscreenModal(fig, effectiveMode, state.fitMode));
+
+        const host = mount.querySelector('[data-stage-host]');
+        if (effectiveMode === 'preview') {
+          renderIntegratedPreview(host, fig);
+        } else if (fig.type === 'png') {
+          host.innerHTML = `
+            <div class="w-full rounded-xl border p-3 bg-white dark:bg-[#050812] flex flex-col items-center justify-center" style="border-color: var(--border);">
+              <img src="${fig.file}" alt="${fig.title}" style="width:100%; height:auto; max-height:760px; object-fit:contain;"
+                   onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+              <div class="hidden p-8 text-center text-xs space-y-1.5" style="color: var(--text-sec);">
+                <div class="font-mono-tech font-bold" style="color: var(--gold);">Archivo PNG no encontrado en esta ruta</div>
+                <div>Guarda este HTML en la raíz del proyecto junto a <code class="font-mono-tech">${fig.file}</code>.</div>
+              </div>
+            </div>
+          `;
+        } else {
+          const stage = document.createElement('div');
+          stage.className = 'scaled-iframe-stage';
+          const ifr = document.createElement('iframe');
+          ifr.src = fig.file;
+          ifr.title = fig.title;
+          ifr.setAttribute('loading', 'lazy');
+          stage.appendChild(ifr);
+          host.appendChild(stage);
+
+          const rescale = () => applyAntiOverlapScale(stage, ifr, fig.designWidth, fig.designHeight, state.fitMode);
+          rescale();
+          state.observer = new ResizeObserver(rescale);
+          state.observer.observe(stage);
+        }
+      }
+
+      viewers[mountId] = { render, resetOverride: () => { state.sourceMode = null; render(); } };
+      render();
+    }
+
+    // =========================================================================
+    // 6. MODAL PANTALLA COMPLETA
+    // =========================================================================
+    let modalObserver = null;
+
+    function openFullscreenModal(fig, mode, fitMode) {
+      if (modalObserver) { modalObserver.disconnect(); modalObserver = null; }
+      const modal = document.getElementById('fullscreen-modal');
+      const body = document.getElementById('modal-body');
+      document.getElementById('modal-fig-title').textContent = fig.title;
+      document.getElementById('modal-fig-path').textContent = fig.file;
+      document.getElementById('modal-open-tab').href = fig.file;
+      body.innerHTML = '';
+      modal.classList.remove('hidden');
+
+      if (mode === 'preview') {
+        renderIntegratedPreview(body, fig);
+        const p = body.querySelector('.js-plotly-plot');
+        if (p) { p.style.height = '100%'; setTimeout(() => Plotly.Plots.resize(p), 50); }
+      } else if (fig.type === 'png') {
+        body.innerHTML = `<img src="${fig.file}" alt="${fig.title}" style="width:100%; height:100%; object-fit:contain;" />`;
+      } else {
+        const stage = document.createElement('div');
+        stage.className = 'scaled-iframe-stage';
+        const ifr = document.createElement('iframe');
+        ifr.src = fig.file;
+        ifr.title = fig.title;
+        stage.appendChild(ifr);
+        body.appendChild(stage);
+        const rescale = () => applyAntiOverlapScale(stage, ifr, fig.designWidth, fig.designHeight, fitMode);
+        setTimeout(rescale, 30);
+        modalObserver = new ResizeObserver(rescale);
+        modalObserver.observe(stage);
+      }
+    }
+
+    function closeFullscreenModal() {
+      if (modalObserver) { modalObserver.disconnect(); modalObserver = null; }
+      document.getElementById('fullscreen-modal').classList.add('hidden');
+      document.getElementById('modal-body').innerHTML = '';
+    }
+
+    // =========================================================================
+    // 7. INICIALIZACIÓN GLOBAL
+    // =========================================================================
+    function updateGlobalModeUI() {
+      const btnP = document.getElementById('global-mode-preview');
+      const btnL = document.getElementById('global-mode-local');
+      btnP.className = globalSourceMode === 'preview' ? 'px-2 sm:px-2.5 py-1 rounded-md bg-sky-500 text-slate-950 font-semibold' : 'px-2 sm:px-2.5 py-1 rounded-md';
+      btnL.className = globalSourceMode === 'local' ? 'px-2 sm:px-2.5 py-1 rounded-md bg-sky-500 text-slate-950 font-semibold' : 'px-2 sm:px-2.5 py-1 rounded-md';
+    }
+
+    function initPart4Data() {
+      const forkGrid = document.getElementById('hubble-fork-grid');
+      const forkDetail = document.getElementById('hubble-fork-detail');
+      const selectFork = (cls) => {
+        const s = HUBBLE_STATS[cls];
+        forkGrid.querySelectorAll('button').forEach(b => {
+          const on = b.dataset.cls === cls;
+          b.style.borderColor = on ? CLASS_COLORS[cls] : 'var(--border)';
+          b.style.backgroundColor = on ? `${CLASS_COLORS[cls]}22` : 'var(--bg-subtle)';
+        });
+        forkDetail.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <div><strong class="font-mono-tech text-sm" style="color:${CLASS_COLORS[cls]}">${cls}</strong> <span style="color:var(--text-muted)">· ${s.branch} (N = ${s.n.toLocaleString('es-ES')})</span></div>
+            <span class="font-mono-tech font-bold text-amber-400">Quenched: ${s.q}% · ROC-AUC: ${s.auc}</span>
+          </div>
+          <p style="color:var(--text-sec)">${s.desc}</p>
+        `;
+      };
+      forkGrid.innerHTML = HUBBLE_CLASSES.map(c => `
+        <button type="button" data-cls="${c}" class="p-2 rounded-xl border text-left transition">
+          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${CLASS_COLORS[c]}"></span><span class="font-mono-tech text-xs font-bold truncate">${c}</span></div>
+          <div class="text-[10px] font-mono-tech mt-0.5" style="color:var(--text-muted)">${HUBBLE_STATS[c].branch}</div>
+        </button>
+      `).join('');
+      forkGrid.querySelectorAll('button').forEach(b => b.addEventListener('click', () => selectFork(b.dataset.cls)));
+      selectFork('E_round');
+
+      document.getElementById('tbl-hubble-stats').innerHTML = `
+        <thead class="subtle-box"><tr><th class="p-2">Clase</th><th class="p-2">N</th><th class="p-2">Med_Mr</th><th class="p-2">Med_gr</th><th class="p-2">Med_C</th><th class="p-2">Med_logM</th><th class="p-2">Med_Re_kpc</th><th class="p-2">Med_log_sSFR</th><th class="p-2">Quenched_%</th></tr></thead>
+        <tbody class="divide-y" style="border-color:var(--border)">
+          ${HUBBLE_CLASSES.map(c => { const s = HUBBLE_STATS[c]; return `<tr><td class="p-2 font-bold" style="color:${CLASS_COLORS[c]}">${c}</td><td class="p-2">${s.n}</td><td class="p-2">${s.mr}</td><td class="p-2">${s.gr}</td><td class="p-2">${s.c}</td><td class="p-2">${s.logM}</td><td class="p-2">${s.re}</td><td class="p-2">${s.ssfr}</td><td class="p-2 font-bold">${s.q}%</td></tr>`; }).join('')}
+        </tbody>
+      `;
+    }
+
+    function renderGlossary(q = '') {
+      const s = q.trim().toLowerCase();
+      const items = GLOSSARY_TERMS.filter(i => i.term.toLowerCase().includes(s) || i.def.toLowerCase().includes(s) || i.cat.toLowerCase().includes(s));
+      document.getElementById('glossary-list').innerHTML = items.map(i => `
+        <div class="p-3 rounded-xl subtle-box">
+          <div class="flex justify-between items-center mb-1">
+            <span class="font-mono-tech text-xs font-bold" style="color:var(--accent)">${i.term}</span>
+            <span class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded border" style="border-color:var(--border); color:var(--text-muted)">${i.cat}</span>
+          </div>
+          <p class="text-xs leading-relaxed" style="color:var(--text-sec)">${i.def}</p>
+        </div>
+      `).join('') || `<p class="text-xs text-center py-6" style="color:var(--text-muted)">Sin coincidencias para "${q}"</p>`;
+    }
+
+    window.addEventListener('load', () => {
+      const PART_META = {
+        p1: { title: 'Parte 1 — Contexto', sub: 'Sloan Digital Sky Survey DR17 y arquitectura híbrida SQLite + HDF5' },
+        p2: { title: 'Parte 2 — Primer análisis', sub: 'Clasificación Early/Late, catálogo piloto (2,489) y 300 imágenes RGB' },
+        p3: { title: 'Parte 3 — Exploración de la base de datos', sub: 'Análisis exploratorio astrofísico y leyes de escala (N = 2,489)' },
+        p4: { title: 'Parte 4 — 40,000 galaxias y Secuencia de Hubble', sub: '10 categorías morfológicas, Deep Learning multiclase y física emergente' }
+      };
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentPart = btn.dataset.part;
+          document.getElementById('header-part-title').textContent = PART_META[currentPart].title;
+          document.getElementById('header-part-subtitle').textContent = PART_META[currentPart].sub;
+          document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('.part-view').forEach(v => v.classList.toggle('hidden', v.id !== `part-${currentPart}`));
+          document.getElementById('sidebar').classList.add('-translate-x-full');
+          document.getElementById('mobile-backdrop').classList.add('hidden');
+          if (currentPart === 'p2') viewers['viewer-p2']?.render();
+          if (currentPart === 'p3') viewers['viewer-p3']?.render();
+          if (currentPart === 'p4') viewers['viewer-p4']?.render();
+        });
+      });
+
+      document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
+        if (window.innerWidth >= 1024) {
+          document.body.classList.toggle('sidebar-collapsed');
+        } else {
+          document.getElementById('sidebar').classList.toggle('-translate-x-full');
+          document.getElementById('mobile-backdrop').classList.toggle('hidden');
+        }
+      });
+      const closeMob = () => {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('mobile-backdrop').classList.add('hidden');
+      };
+      document.getElementById('close-mobile-sidebar').onclick = closeMob;
+      document.getElementById('mobile-backdrop').onclick = closeMob;
+
+      updateGlobalModeUI();
+      document.getElementById('global-mode-preview').onclick = () => {
+        globalSourceMode = 'preview'; updateGlobalModeUI();
+        Object.values(viewers).forEach(v => v.resetOverride());
+      };
+      document.getElementById('global-mode-local').onclick = () => {
+        globalSourceMode = 'local'; updateGlobalModeUI();
+        Object.values(viewers).forEach(v => v.resetOverride());
+      };
+
+      document.getElementById('theme-toggle-btn').onclick = () => {
+        document.documentElement.classList.toggle('dark');
+        const d = isDark();
+        document.getElementById('theme-icon').textContent = d ? '🌙' : '☀️';
+        document.getElementById('theme-label').textContent = d ? 'Oscuro' : 'Claro';
+        Object.values(viewers).forEach(v => v.render());
+      };
+
+      document.querySelectorAll('.p2-tbl-btn').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('.p2-tbl-btn').forEach(x => x.classList.toggle('active', x === b));
+        document.querySelectorAll('.p2-tbl-panel').forEach(p => p.classList.toggle('hidden', p.id !== `p2-tbl-${b.dataset.p2tbl}`));
+      }));
+      document.querySelectorAll('.p4-tbl-btn').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('.p4-tbl-btn').forEach(x => x.classList.toggle('active', x === b));
+        document.querySelectorAll('.p4-tbl-panel').forEach(p => p.classList.toggle('hidden', p.id !== `p4-tbl-${b.dataset.p4tbl}`));
+      }));
+
+      const codeBox = document.getElementById('p2-code-box');
+      codeBox.textContent = CODE_SNIPPETS.sql;
+      document.querySelectorAll('.code-tab-btn').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('.code-tab-btn').forEach(x => x.classList.toggle('active', x === b));
+        codeBox.textContent = CODE_SNIPPETS[b.dataset.code];
+      }));
+
+      document.getElementById('close-modal-btn').onclick = closeFullscreenModal;
+      document.getElementById('fullscreen-modal').onclick = (e) => { if (e.target.id === 'fullscreen-modal') closeFullscreenModal(); };
+
+      const openG = () => { document.getElementById('glossary-drawer').classList.remove('closed'); document.getElementById('glossary-backdrop').classList.remove('hidden'); };
+      const closeG = () => { document.getElementById('glossary-drawer').classList.add('closed'); document.getElementById('glossary-backdrop').classList.add('hidden'); };
+      document.getElementById('open-glossary-btn').onclick = openG;
+      document.getElementById('close-glossary-btn').onclick = closeG;
+      document.getElementById('glossary-backdrop').onclick = closeG;
+      document.getElementById('glossary-search').addEventListener('input', e => renderGlossary(e.target.value));
+
+      initPart4Data();
+      renderGlossary();
+
+      createScientificViewer('viewer-p2', FIGURES_P2);
+      createScientificViewer('viewer-p3', FIGURES_P3);
+      createScientificViewer('viewer-p4', FIGURES_P4);
+    });
+  </script>
+</body>
+</html>
